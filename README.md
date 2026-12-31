@@ -4,20 +4,26 @@
     <img src="docs/assets/archify-lockup-light.svg" alt="Archify" width="440" height="121" />
   </picture>
 </p>
-<h3 align="center">Turn anything you want to understand, plan, or share into an interactive visual.</h3>
+<h3 align="center">Interactive &amp; editable diagramming for AI agents — turn ideas, docs, or codebases into validated HTML visuals with offline <code>Shift+E</code> Direct Edit.</h3>
 
-<p align="center"><img src="docs/assets/archify-readme-hero.png" alt="Archify — interactive diagrams" width="960" /></p>
+<p align="center"><img src="docs/assets/archify-readme-hero.png" alt="Archify — interactive and editable diagrams" width="960" /></p>
 
 <p align="center"><strong>Official channels：</strong> <a href="https://archify.si">archify.si</a> · <a href="https://github.com/tt-a1i/archify">GitHub</a><br/>Archify is free and open source. Third-party online services and paid plans are operated by their respective providers and do not represent Archify. <a href="#official-services">Service details →</a></p>
 
-<p align="center">Start with an idea, a question, or a plan. Describe it to your AI agent, and Archify turns it into an interactive HTML you can explore, customize, and share. From travel itineraries and learning maps to complex systems—make it your own.</p>
+<p align="center">Describe an idea, doc, or repository to Claude Code, Codex, Cursor, or Devin, and Archify generates a validated, standalone interactive &amp; editable HTML diagram you can refine offline with <code>Shift+E</code> Direct Edit (7 movable types; <code>sequence</code>, <code>timeline</code> &amp; <code>waterfall</code> stay in <code>labels</code> mode; save edited standalone HTML via <code>Ctrl</code>/<code>⌘</code>+<code>S</code>) — plus one-page explainers for deep dives, travel itineraries, and learning maps.</p>
+
+<p align="center"><strong>10 diagram types · Offline Shift+E Direct Edit · 8 presets (4 hand-drawn) · .excalidraw &amp; CLI-only .pptx export · 8-language Diagnosis (incl. Kotlin) · archify-action CI drift guard · 10 Viewer locales · One-page answers</strong></p>
+
+<p align="center"><strong>Try in browser (zero install):</strong> <a href="https://archify.si/mermaid-editor"><strong>Open the Free Online Mermaid Converter →</strong></a> — paste a Mermaid diagram (<code>flowchart</code>, <code>sequenceDiagram</code>, <code>stateDiagram-v2</code>, <code>erDiagram</code>, <code>classDiagram</code>, <code>timeline</code>) and convert it to clean, editable HTML, deterministic SVG + <code>.excalidraw</code> right in your browser (no sign-up, zero upload).</p>
+
+<p align="center"><strong>Local stdio MCP Server:</strong> Run <code>node &lt;skill-dir&gt;/bin/archify.mjs mcp</code> (8 deterministic tools: <code>archify_get_template</code>, <code>archify_validate</code>, <code>archify_render</code>, <code>archify_finalize</code>, <code>archify_export_excalidraw</code>, <code>archify_code_analysis</code>, <code>archify_story_pptx</code>, <code>archify_compare</code>) — <a href="docs/mcp.md">docs/mcp.md</a> · <a href="https://archify.si/mcp">archify.si/mcp</a> (<code>@tt-a1i/archify-mcp</code> is planned, not yet published on npm).</p>
 
 <p align="center">See what the community is creating—and imagine what you could make next.</p>
 
 <p align="center">
-  <a href="https://archify.si/gallery.html"><strong>Live demos</strong></a> &nbsp;·&nbsp;
+  <a href="https://archify.si/gallery"><strong>Live demos</strong></a> &nbsp;·&nbsp;
   <a href="#start"><strong>Get started</strong></a> &nbsp;·&nbsp;
-  <a href="https://archify.si/guide.html"><strong>Scenario guide</strong></a> &nbsp;·&nbsp;
+  <a href="https://archify.si/guide"><strong>Scenario guide</strong></a> &nbsp;·&nbsp;
   <a href="#community"><strong>Community</strong></a> &nbsp;·&nbsp;
   <a href="./README_ZH.md"><strong>简体中文</strong></a> &nbsp;·&nbsp;
   <a href="./README_JA.md"><strong>日本語</strong></a> &nbsp;·&nbsp;
@@ -30,10 +36,10 @@
 
 <p align="center">
   <a href="https://github.com/tt-a1i/archify/stargazers"><img src="https://img.shields.io/github/stars/tt-a1i/archify?style=flat-square&amp;color=E5B650&amp;logo=github&amp;label=Stars" alt="GitHub stars" /></a>
-  <a href="https://skills.sh/tt-a1i/archify/archify"><img src="https://img.shields.io/badge/installs-130K%2B-0EA5E9?style=flat-square" alt="130K+ installs on skills.sh" /></a>
+  <a href="https://skills.sh/tt-a1i/archify/archify"><img src="https://img.shields.io/badge/installs-200K%2B-0EA5E9?style=flat-square" alt="200K+ installs on skills.sh" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-22c55e?style=flat-square" alt="Apache License 2.0" /></a>
-  <a href="#installation-options"><img src="https://img.shields.io/badge/works_with-Claude_Code_%7C_Codex_%7C_Cursor_%7C_OpenCode-7C3AED?style=flat-square" alt="Works with Claude Code, Codex, Cursor, and OpenCode" /></a>
-  <a href="CHANGELOG.md#320--2026-10-18"><img src="https://img.shields.io/badge/version-3.2.0-0891b2?style=flat-square" alt="Stable version 3.2.0" /></a>
+  <a href="#installation-options"><img src="https://img.shields.io/badge/works_with-Claude_Code_%7C_Codex_%7C_Cursor_%7C_OpenCode_%7C_Copilot-7C3AED?style=flat-square" alt="Works with Claude Code, Codex, Cursor, OpenCode, and GitHub Copilot" /></a>
+  <a href="CHANGELOG.md#350--2026-12-27"><img src="https://img.shields.io/badge/version-3.5.0-0891b2?style=flat-square" alt="Stable version 3.5.0" /></a>
 </p>
 
 <p align="center">
@@ -42,17 +48,54 @@
   <a href="#community"><img src="https://img.shields.io/badge/WeChat-07C160?style=for-the-badge&amp;logo=wechat&amp;logoColor=white" alt="Archify WeChat group" /></a>
   <a href="#community"><img src="https://img.shields.io/badge/QQ-1688D8?style=for-the-badge&amp;logo=qq&amp;logoColor=white" alt="Archify QQ group" /></a>
   <a href="https://x.com/t20000622yy"><img src="https://img.shields.io/badge/Creator_on_X-181717?style=for-the-badge&amp;logo=x&amp;logoColor=white" alt="Follow the creator on X" /></a>
+  <a href="#support-archify"><img src="https://img.shields.io/badge/Support-E2500E?style=for-the-badge" alt="Support Archify" /></a>
 </p>
 
-<p align="center"><a href="#sponsors"><strong>❤️ Partners & sponsors: Kimi Work · Supercode · OpenLux</strong></a></p>
+<p align="center"><a href="#sponsors"><strong>❤️ Partners & sponsors: Devin · Modelflare · OpenLux · Yuzuapi</strong></a></p>
 
 ## See Archify in action
 
 <!-- archify-launch-video -->
 
-https://github.com/user-attachments/assets/78570807-ba1d-4737-953f-55504a378a87
+https://github.com/user-attachments/assets/6a0d6637-e3af-43af-a733-4b4b53da0542
 
-**One sentence. Your repo, mapped.** Watch the 35-second demo: explore the diagram, follow source links, and trace a path. [Try the interactive examples ↗](https://archify.si/gallery.html)
+**One sentence. Your repo, mapped.** Watch the 60-second tour: map a whole repository, put the findings on your architecture diagram, walk through a real PR, and export it as video. [Try the interactive examples ↗](https://archify.si/gallery) · [Inspect a demo PR walkthrough ↗](https://github.com/tt-a1i/pr-lens-demo/pull/5)
+
+<a id="sponsors"></a>
+
+## ❤️ Sponsors
+
+<table>
+<tr>
+<td align="center" valign="top">
+  <a href="https://devin.ai"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/Devin_Primary_Logo_Light.svg" />
+    <img src="docs/assets/sponsors/Devin_Primary_Logo.svg" alt="Devin" width="320" />
+  </picture></a><br/>
+  Much of Archify's development and automated PR review runs on Devin, so we feature it here on our own initiative to help more developers discover it.<br/><br/>
+  <strong><a href="https://devin.ai">Visit Devin →</a></strong>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td colspan="2" align="center" valign="middle"><a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=archify"><img src="docs/assets/sponsors/modelflare-banner-en.png" alt="Modelflare" width="660" /></a><br/><strong><a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=archify">Modelflare: Leading AI models at lower cost, without compromising performance</a></strong><br/><br/>Modelflare is a reliable AI gateway operated by Havenbyte LLC, a U.S.-registered company. Access 80+ models through one platform, including GPT, Claude, Gemini, Grok, and image and video generation models. We welcome business partnerships and enterprise inquiries worldwide.<br/><br/><strong>Cache hit-rate guarantee:</strong> Select OpenAI Price Priority, Stable, and Premium groups offer daily cache hit-rate guarantees of 65%, 75%, or 85%, depending on the group. If eligible requests fall short of the target, Modelflare credits the difference. Once settled, the credit appears in your usage dashboard.<br/><br/><strong>Special rates:</strong> A single US$20 top-up unlocks the GPT special-rate group with a 0.015× price multiplier. A single US$50 top-up unlocks the Claude special-rate group with a 0.1× price multiplier. Sign up through this exclusive link to receive US$0.25 in credits.<br/><br/><a href="https://modelflare.dev/sign-up?utm_source=github&amp;utm_campaign=archify">Get started with Modelflare →</a></td>
+</tr>
+<tr>
+<td align="center" width="240"><a href="https://www.openlux.ai/register?channel=c_qdvanbpc"><img src="docs/assets/sponsors/openlux-logo.png" alt="OpenLux" width="200" /></a><br/><strong><a href="https://www.openlux.ai/register?channel=c_qdvanbpc">OpenLux</a></strong></td>
+<td>Thank you to OpenLux for sponsoring this project! OpenLux is an all-in-one AI platform for businesses, bringing together leading AI models from major providers worldwide. With fast, reliable service and responsive technical support, OpenLux offers base pricing for Claude, OpenAI, and Gemini models as low as 8.82%, 4%, and 8% of official rates, respectively.<br/><br/>Exclusive offer for Archify users: Sign up through our referral link and enjoy up to 7.5% off credit top-ups!<br/><br/><a href="https://www.openlux.ai/register?channel=c_qdvanbpc">Get started with OpenLux →</a></td>
+</tr>
+<tr>
+<td align="center" width="240"><a href="https://yuzuapi.com/auth.html?ref=TB69UI5JJ0CF"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/sponsors/yuzuapi-logo-dark.svg" />
+  <img src="docs/assets/sponsors/yuzuapi-logo-light.svg" alt="Yuzuapi 柚子API" width="200" />
+</picture></a><br/><strong><a href="https://yuzuapi.com/auth.html?ref=TB69UI5JJ0CF">Yuzuapi</a></strong></td>
+<td>Yuzu API: an API relay built for developers, with enterprise-grade reliability and support you can trace back to every request. Claude models start at 0.2x the official price, and Codex models at 0.1x. We show 24-hour connectivity for every model, and our troubleshooting guide helps you get set up smoothly. Pay-as-you-go billing with dependable after-sales support. Sign up through Archify to get an exclusive $0.5 trial credit.<br/><br/><a href="https://yuzuapi.com/auth.html?ref=TB69UI5JJ0CF">Get started with Yuzuapi →</a></td>
+</tr>
+</table>
+
+> Want to sponsor Archify? [Contact us by email.](mailto:2801884530@qq.com)
 
 <a id="start"></a>
 
@@ -60,8 +103,10 @@ https://github.com/user-attachments/assets/78570807-ba1d-4737-953f-55504a378a87
 
 Works with Cursor, Claude Code, Codex CLI, and OpenCode. See installation options below for additional integrations.
 
-```bash
-npx skills add tt-a1i/archify -g
+**With an AI agent.** Paste this:
+
+```text
+Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
 ```
 
 Send this to your agent:
@@ -75,7 +120,7 @@ Then continue: “Add authentication”, “Highlight the cache-miss path”, or
 
 **No repository is required:** start with a description, or ask your agent to read a repository for a source-backed architecture diagram.
 
-[Choose your agent](https://archify.si/start.html?agent=cursor&type=architecture) · [Installation details and update checks](#quick-start) · [Create and check diagrams with your agent](https://archify.si/agent-diagrams)
+[Choose your agent](https://archify.si/start?agent=cursor&type=architecture) · [Installation details and update checks](#quick-start) · [Create and check diagrams with your agent](https://archify.si/agent-diagrams) · [Compare Mermaid, draw.io, D2 and Archify](https://archify.si/compare) · [Cache-miss sequence example](https://archify.si/cases/cache-miss-flow)
 
 ## Ask a question, get a one-page answer
 
@@ -93,43 +138,11 @@ Use Archify to answer as one page: our API's P99 went from 80 ms to 600 ms
 while the mean barely moved. What is the likely cause, and how should we investigate?
 ```
 
-Live examples: [First HTTPS visit](https://archify.si/cases/explainer/tls-first-visit.html) · [P99 latency (Chinese)](https://archify.si/cases/explainer/p99-tail-latency.html) · [How Archify finalize keeps the last good file, read from this repository (Chinese)](https://archify.si/cases/explainer/finalize-delivery.html) · [First rental checklist (Chinese)](https://archify.si/cases/explainer/first-rental.html)
+The default `offer` mode answers in chat first and may suggest an Explainer once per conversation for a complex flow, a diagnosis, a comparison or a report. Ask for an Explainer or a page to create it directly.
 
-<a id="sponsors"></a>
+To change the default, tell your agent or add a line to its global rules file (such as `~/.codex/AGENTS.md` or `~/.claude/CLAUDE.md`). Use `[archify explainer: on-demand]` to silence offers, `[archify explainer: proactive]` to make pages automatically for eligible complex answers, or `[archify explainer: always-on]` to add a compact page to each eligible reply that reaches a conclusion. Remove the line to restore `offer`.
 
-## ❤️ Sponsors
-
-<p align="center">
-  <a href="https://www.kimi.ai/?aff=archify"><img src="docs/assets/sponsors/archify-kimi-work.png" alt="Archify × Kimi Work collaboration banner" width="800" /></a>
-</p>
-
-**Archify × Kimi Work.** Find Archify in the Kimi Work plugin store as **Interactive Architecture Diagram**. Describe your system in one sentence to create an interactive diagram. **[Try it in Kimi Work →](https://www.kimi.ai/?aff=archify)**
-
-<table>
-<tr>
-  <td align="center" width="240"><a href="https://supercode.sh/?utm_source=archify"><img src="https://cdn.supercode.sh/sponsors/supercode-logo.png" alt="Supercode" width="200"/></a><br/><strong><a href="https://supercode.sh/?utm_source=archify">supercode.sh</a></strong></td>
-<td><a href="https://supercode.sh/?utm_source=archify">Supercode</a> sponsors Archify and enhances Codex and Cursor with token optimization, curated Skills, and spec-driven development. Archify is featured as a <a href="https://supercode.sh/en/skills/tt-a1i/archify/archify">Supercode Editor’s Choice</a> skill.<br/><br/><a href="https://supercode.sh/en/skills/tt-a1i/archify/archify"><img src="https://supercode.sh/badges/editors-choice.svg" alt="Supercode Editor’s Choice — Archify" width="240" height="55"/></a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.openlux.ai/register?channel=c_qdvanbpc"><img src="docs/assets/sponsors/openlux-logo.png" alt="OpenLux" width="200" /></a><br/><strong><a href="https://www.openlux.ai/register?channel=c_qdvanbpc">OpenLux</a></strong></td>
-<td>Thank you to OpenLux for sponsoring this project! OpenLux is an all-in-one AI platform for businesses, bringing together leading AI models from major providers worldwide. With fast, reliable service and responsive technical support, OpenLux offers base pricing for Claude, OpenAI, and Gemini models as low as 8.82%, 4%, and 8% of official rates, respectively.<br/><br/>Exclusive offer for Archify users: Sign up through our referral link and enjoy up to 7.5% off credit top-ups!<br/><br/><a href="https://www.openlux.ai/register?channel=c_qdvanbpc">Get started with OpenLux →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.packyapi.ai/register?aff=bN97"><img src="docs/assets/sponsors/packycode-logo.png" alt="PackyCode" width="200" /></a><br/><strong><a href="https://www.packyapi.ai/register?aff=bN97">PackyCode</a></strong></td>
-<td>Access leading AI models through PackyCode with one API endpoint and one API key. Enjoy automatic failover and dedicated high-speed routes for Codex and Claude Code.<br/><br/>Get started with $1 in free credits, a discount on your first top-up, and savings of up to 80% on eligible routes. Pay in RMB with no currency conversion markups or extra top-up fees.<br/><br/><a href="https://www.packyapi.ai/register?aff=bN97">Get started with PackyCode →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.aicodemirror.ai/register?invitecode=WC26FL"><img src="docs/assets/sponsors/aicodemirror-logo.jpg" alt="AICodeMirror" width="200" /></a><br/><strong><a href="https://www.aicodemirror.ai/register?invitecode=WC26FL">AICodeMirror</a></strong></td>
-<td>Thank you to AICodeMirror for sponsoring Archify! AICodeMirror provides API relay services for Claude, Codex, and Gemini, with enterprise-grade concurrency, invoice issuance, and 24/7 technical support. Codex pricing starts at 7% of standard rates, with additional top-up discounts.<br/><br/>Exclusive offer for Archify users: Register through our referral link to receive 20% off your first top-up.<br/><br/><a href="https://www.aicodemirror.ai/register?invitecode=WC26FL">Try AICodeMirror →</a></td>
-</tr>
-<tr>
-<td align="center" width="240"><a href="https://www.infistar.cc/register?aff=9N89LEMV&amp;ref_source=link"><img src="docs/assets/sponsors/infistar-logo.svg" alt="Infistar.cc" width="140" /></a><br/><strong><a href="https://www.infistar.cc/register?aff=9N89LEMV&amp;ref_source=link">Infistar.cc</a></strong></td>
-<td>Thank you to Infistar.cc for sponsoring Archify! One API key covers text, image, and video creation with GPT, Claude, Gemini, DeepSeek, Qwen, Kling, and other models, without switching groups. Model API pricing starts at 1% of official rates, and AI images start at ¥0.06 each.<br/><br/>Exclusive offer for Archify users: Sign up through our referral link for $5 in trial credits and a special offer on your first top-up.<br/><br/><a href="https://www.infistar.cc/register?aff=9N89LEMV&amp;ref_source=link">Try Infistar →</a></td>
-</tr>
-<tr><td align="center" width="240"><a href="https://github.com/EverMind-AI/Raven"><img src="docs/assets/sponsors/evermind-archify-raven.png" alt="Archify × Raven" width="200" /></a><br/><strong><a href="https://github.com/EverMind-AI">EverMind</a> · <a href="https://github.com/EverMind-AI/Raven">Raven</a></strong></td><td>EverMind sponsors Archify and builds memory infrastructure for agents. Its <a href="https://github.com/EverMind-AI/Raven"><strong>Raven</strong></a> harness supports Archify as a Skill for verified, interactive system maps.</td></tr>
-</table>
-
-> Want to sponsor Archify? [Contact us by email.](mailto:2801884530@qq.com)
+Live examples: [First HTTPS visit](https://archify.si/cases/explainer/tls-first-visit.html) · [P99 latency (Chinese)](https://archify.si/cases/explainer/p99-tail-latency.html) · [How Archify finalize works, from the source (Chinese)](https://archify.si/cases/explainer/finalize-delivery.html) · [First rental checklist (Chinese)](https://archify.si/cases/explainer/first-rental.html)
 
 ## Show what matters
 
@@ -138,7 +151,7 @@ Live examples: [First HTTPS visit](https://archify.si/cases/explainer/tls-first-
 | [![Agent workflow tracing everything the planner drives](docs/assets/archify-demo-reach.png)](https://archify.si/gallery/artifacts/agent-tool-call.workflow.html?theme=dark&present=1#focus=planner&reach=downstream) | [![Cache-miss sequence showing the Web App to Postgres route](docs/assets/archify-demo-route.png)](https://archify.si/gallery/artifacts/cache-miss.sequence.html?theme=dark&present=1#route=web~db) | [![Production architecture comparing backend and database roles](docs/assets/archify-demo-lens.png)](https://archify.si/gallery/artifacts/production-deployment.architecture.html?theme=dark&present=1#lens=backend~database) |
 | Trace everything downstream of one step. | Highlight the path from web app to database. | Focus on authored backend and database connections. |
 
-The [Proof Lab](https://archify.si/gallery.html) contains all 11 checked-in scenarios, their JSON sources, and validation receipts.
+The [Proof Lab](https://archify.si/gallery) includes 16 scenarios, their JSON sources and receipts for 144 checks.
 
 ### Understand a real repository
 
@@ -146,7 +159,34 @@ The [Proof Lab](https://archify.si/gallery.html) contains all 11 checked-in scen
 
 [![MCO runtime architecture generated from the public mco-org/mco repository](docs/assets/mco-runtime-share-card.png)](https://archify.si/cases/mco-runtime.architecture.html?theme=dark&present=1)
 
-Archify traced [`mco-org/mco`](https://github.com/mco-org/mco) at `9f1a1cf` and produced this checked map. **[Open it ↗](https://archify.si/cases/mco-runtime.architecture.html?theme=dark&present=1)** · [trace reach ↗](https://archify.si/cases/mco-runtime.architecture.html?theme=dark#focus=router&reach=downstream) · [typed source](docs/cases/mco-runtime.architecture.json)
+Archify traced [`mco-org/mco`](https://github.com/mco-org/mco) at `9f1a1cf` and produced this checked map. **[Open it ↗](https://archify.si/cases/mco-runtime.architecture.html?theme=dark&present=1)** · [read the MCO case](https://archify.si/cases/mco-runtime) · [Dify plugin sandbox case](https://archify.si/cases/dify-plugin-sandbox) · [trace reach ↗](https://archify.si/cases/mco-runtime.architecture.html?theme=dark#focus=router&reach=downstream) · [typed source](docs/cases/mco-runtime.architecture.json)
+
+### Diagnose a repository
+
+<sub>CODE ANALYSIS · Built into the Skill</sub>
+
+| Dependency star map | 3D model of the same run |
+|---|---|
+| [![Atlas star map: modules around a ring, file dependencies drawn across it, findings and coupling in the side panel](docs/assets/code-analysis-views/atlas.png)](archify/modules/code-analysis/docs/USAGE.md) | [![Atlas 3D: the most-depended-on module as the trunk, other modules branching at the height of their dependency layer](docs/assets/code-analysis-views/atlas-3d.png)](archify/modules/code-analysis/docs/USAGE.md) |
+
+**Architecture Diagnosis** reads a repository and shows how it actually hangs together: dependency cycles, tightly coupled modules, complexity hotspots and layer-rule breaks, each linked to the source behind it, with a fix task you can hand back to your agent. Pair it with an architecture diagram and every component shows its issue count. Prepare an offline HTML report for JS/TS, Python, Java, Kotlin, Go, Rust, C or C++. Kotlin covers dependencies, complexity and lexical calls. See the [language matrix](archify/modules/code-analysis/docs/LANGUAGE-REFERENCE.md#capability-matrix) for question support, duplicate detection and external tools.
+
+```text
+Use archify Code Analysis on this repository: show module coupling, dependency cycles and hotspots.
+```
+
+[Code Analysis guide](archify/modules/code-analysis/docs/USAGE.md)
+
+### Walk through it as a story, or a pull request
+
+<sub>STORY · PR WALKTHROUGH</sub>
+
+- **Story decks & video.** Add a guided walkthrough with a timeline and captions. Combine diagrams on a Stage page and step through them in presenter mode. **Export → Story video** records 1080p WebM or MP4 at 60 fps by default. The CLI accepts integer frame rates for `story video` (`--fps 1..120`) and exports editable PowerPoint decks with `archify story pptx` (`.pptx`). [Story authoring](archify/references/story-authoring.md)
+- **PR walkthrough & CI drift guard.** Ask your agent to mark changes from a PR or branch in a local diagram pack. With your approval, it can attach light and dark SVGs to a GitHub PR or a single-theme SVG per view to a GitLab MR. The `archify-pr` Skill can offer a walkthrough for material changes. For automated CI checks, the [`archify-action` GitHub Action](integrations/github-action/action.yml) supports `fail-on-drift` and sticky PR comments. [PR review](archify/references/pr-review.md)
+
+```text
+Use archify to add a guided story to this diagram and export it as a video.
+```
 
 ### Easy to extend. More ways to make it yours.
 
@@ -211,22 +251,36 @@ Open [`examples/web-app.html`](examples/web-app.html) locally to try the complet
 
 ## Quick start
 
-**Current stable version:** `v3.2.0`. See [Changelog](CHANGELOG.md#320--2026-10-18).
+**Current stable version:** `v3.5.0`. See [Changelog](CHANGELOG.md#350--2026-12-27).
 
 ### 1. Install
 
-```bash
-npx skills add tt-a1i/archify -g
+**With an AI agent**
+
+Paste this to your agent:
+
+```text
+Install Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt
 ```
+
+Or install without prompts. Pass one agent, or repeat `--agent` for every switcher target (`cursor`, `codex`, `claude-code`, `opencode`, `github-copilot`, `devin`). `--copy` copies the skill instead of symlinking:
+
+Cursor only:
+
+```bash
+npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --global --copy --yes
+```
+
+Or, only if you want all listed agents (on native Windows, install Devin separately without `--global`):
+
+```bash
+npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent cursor --agent codex --agent claude-code --agent opencode --agent github-copilot --agent devin --global --copy --yes
+```
+
+The default install includes the `archify-pr` companion. It stays silent for docs, lockfiles, formatting and other small changes and offers a diagram only for material diffs while you prepare a PR. Add `[archify pr: on-demand]` to your agent's global rules file to disable those offers. To keep only `/archify`, remove the companion with `npx -y skills@latest remove archify-pr --agent cursor --global --yes` (omit `--global` for a project-only install). If you already have only `/archify`, add the companion with `npx -y skills@latest add https://archify.si --skill archify-pr --agent cursor --global --copy --yes`.
 
 <details>
 <summary>More installation options and update-check details</summary>
-
-For an explicit, non-interactive Cursor install:
-
-```bash
-npx -y skills add tt-a1i/archify --skill archify --agent cursor --global --copy --yes
-```
 
 To try without installing:
 
@@ -234,11 +288,11 @@ To try without installing:
 npx skills use tt-a1i/archify@archify --agent codex
 ```
 
-[DSH community opt-in](integrations/deepseek-harness/README.md): `dsh plugin --profile web add @tt-a1i/archify-dsh@1.0.0`
+[DSH community opt-in](integrations/deepseek-harness/README.md): `dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0`
 
-The [agent switcher](https://archify.si/start.html?agent=cursor&type=architecture) covers `cursor`, `codex`, `claude-code`, and `opencode`.
+The [agent switcher](https://archify.si/start?agent=cursor&type=architecture) covers `cursor`, `codex`, `claude-code`, `opencode`, `github-copilot`, and `devin`.
 
-Archify may GET the fixed stable manifest solely to show an optional reminder; it never downloads or installs updates. Successful checks wait about 24 hours (±20%); active use retries failures after 6, then 24 hours. The server sees normal HTTP metadata (IP and time), but receives no version, Agent, project data, prompts, account/device ID, or ETag. You decide whether and when to update. Set `ARCHIFY_UPDATE_CHECK_DISABLED=1` to disable networking and reminder-state writes.
+Archify may GET the fixed stable manifest solely to show an optional reminder; it never downloads or installs updates. Successful checks wait about 24 hours (±20%); active use retries failures after 6, then 24 hours. The server sees normal HTTP metadata (IP and time), but receives no version, Agent, project data, prompts, account/device ID, or ETag. You decide whether and when to update. Set `ARCHIFY_UPDATE_CHECK_DISABLED=1` to disable networking and reminder-state writes. A slow check can finish in the background and show its reminder on the next delivery. When an update is known, delivered pages show a dismissible notice in the top bar on wide diagrams when space allows, and in the footer otherwise. The notice works offline and makes zero network requests. It includes a one-click copy button for an Agent update prompt and a release notes link. Pass `--no-update-notice` or set `ARCHIFY_UPDATE_NOTICE_DISABLED=1` to keep pages unchanged.
 
 </details>
 
@@ -264,9 +318,33 @@ Show 8–12 core components, one primary path, external dependencies, and trust 
 Put supporting detail in cards instead of adding more edges.
 ```
 
+For a [repository diagram](archify/references/repository-authoring.md), `draft` collects committed source excerpts in `EVIDENCE.md`. The agent checks the evidence, then runs `build --session <file> --patch patch.json` to compile the diagram and run delivery checks.
+
+Archify’s built-in **Architecture Diagnosis** maps repository dependencies as a radial star map and a rotatable 3D model. It also shows issue counts on each component of your architecture diagram, with links to the source behind findings such as dependency cycles and dependencies missing from the diagram. When Archify finds eligible source files for a repository-backed architecture diagram, it can offer Diagnosis in the delivery summary. Some diagrams also have a **Code Analysis** button with details. Analysis starts only with your approval. See the [Code Analysis guide](archify/modules/code-analysis/docs/USAGE.md).
+
+```text
+Use archify Code Analysis on this repository: show module coupling, dependency cycles and hotspots.
+```
+
 ### 3. Refine in chat
 
 Continue with focused requests such as `add Redis`, `move auth to the left`, or `highlight the rollback path`. Archify keeps the typed source available for targeted iteration.
+
+## Try it in DeepSeek Harness
+
+<p align="center"><a href="integrations/deepseek-harness/README.md"><img src="docs/assets/archify-dsh-lockup.svg" alt="Archify × DSH" width="440" /></a></p>
+
+Archify also runs in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) through **`@tt-a1i/archify-dsh`**, a community plugin. Version 1.2.0 bundles the Archify 3.3.0 Skill, so one command adds diagrams, one-page answers and Code Analysis to your dsh sessions:
+
+```bash
+dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0
+```
+
+Then ask: `Use the archify skill to map this repository's runtime architecture.`
+
+<p align="center"><a href="integrations/deepseek-harness/README.md#install"><img src="https://img.shields.io/badge/Try_Archify_%C3%97_DSH-Install_guide_%E2%86%92-0856F5?style=for-the-badge" alt="Try Archify × DSH: install guide" /></a></p>
+
+<sub>Community integration for the developer-preview `@deepseek-ai/dsh@0.2.2-rc.5` on Node `^22.19.0 || >=24.0.0`. Not an official DeepSeek product. See the [install guide](integrations/deepseek-harness/README.md) for compatibility, upgrades and removal.</sub>
 
 ## Choose the right diagram
 
@@ -287,7 +365,7 @@ Continue with focused requests such as `add Redis`, `move auth to the left`, or 
 | **Timeline** | When things happened: incident reviews, release histories | Timestamps with time zone, events, source lanes, whether times are observed or illustrative |
 | **Waterfall** | Where the time went in one request or agent run | Spans, start times and durations, nesting, whether timings are measured or illustrative |
 
-Architecture's optional `deployment-ownership` profile fails closed when authored owners, region placement, private database scope, or named crossings are missing; it is never implicit and does not inspect live infrastructure. See the [checked deployment proof](https://archify.si/gallery.html#proof-deployment-ownership).
+Architecture's optional `deployment-ownership` profile fails closed when authored owners, region placement, private database scope, or named crossings are missing; it is never implicit and does not inspect live infrastructure. See the [checked deployment proof](https://archify.si/gallery#proof-deployment-ownership).
 
 For design or PR review, Architecture Delta compares validated Before / Delta / After snapshots with a machine receipt. Select an authored change or play one finite, viewer-only Review; it infers no impact, risk, or merge safety.
 
@@ -295,7 +373,7 @@ For design or PR review, Architecture Delta compares validated Before / Delta / 
 
 [![Architecture Delta showing added, removed, changed, and moved authored facts](docs/assets/architecture-delta-proof.jpg)](examples/checkout-platform-delta.html)
 
-Not sure which one fits? Use the [interactive scenario guide](https://archify.si/guide.html), or ask the zero-dependency CLI:
+Not sure which one fits? Use the [interactive scenario guide](https://archify.si/guide), or ask the zero-dependency CLI:
 
 ```bash
 node archify/bin/archify.mjs guide "Show an API request with Redis cache miss"
@@ -340,7 +418,7 @@ Waterfall shows where the time went across nested and overlapping spans:
 
 ![Waterfall example: illustrative timing of a checkout request where inventory lookup and discount calculation run concurrently](docs/assets/archify-waterfall.png)
 
-Explore these examples: [`ERD`](https://archify.si/gallery/artifacts/orders.erd.html) · [`Class`](examples/class-payments-rendered.html) · [`Tree`](examples/tree-payment-platform-rendered.html) · [`Timeline`](examples/timeline-payment-incident-rendered.html) · [`Waterfall`](examples/waterfall-checkout-request-rendered.html). The Timeline and Waterfall examples use illustrative data; treat timestamps or durations as real only when they come from logs or traces.
+Explore these examples: [`ERD`](https://archify.si/gallery/artifacts/orders.erd.html) · [`Class`](https://archify.si/gallery/artifacts/payments.class.html) · [`Tree`](https://archify.si/gallery/artifacts/payment-platform.tree.html) · [`Timeline`](https://archify.si/gallery/artifacts/payment-incident.timeline.html) · [`Waterfall`](https://archify.si/gallery/artifacts/checkout-request.waterfall.html). The Timeline and Waterfall examples use illustrative data; treat timestamps or durations as real only when they come from logs or traces.
 
 Architecture examples: [`web-app`](examples/web-app.html) · [`Archify pipeline`](examples/archify-repo.html) · [`grid placement`](examples/archify-repo-grid.html) · [`desktop agent`](examples/maka-architecture.html)
 
@@ -358,14 +436,14 @@ Architecture examples: [`web-app`](examples/web-app.html) · [`Archify pipeline`
 <summary>The engineering behind the experience</summary>
 
 
-- **Layout judgment over generic auto-layout** — the agent chooses hierarchy, spacing, routes, and emphasis; shared automatic endpoints spread deterministically instead of piling arrows on one midpoint.
+- **Layout judgment, with automatic placement when you want it** — the agent chooses hierarchy, spacing, routes, and emphasis. Architecture diagrams can opt into `layout.mode: "auto"`, which places components from their relationships and keeps any positions and routes you author fixed, and shared automatic endpoints spread deterministically instead of piling arrows on one midpoint.
 - **Typed JSON IR** — every renderer-backed mode has a schema and reproducible source.
-- **Atomic validation before delivery** — schema, layout, HTML/SVG, route, and label-to-route clearance checks must all pass before a showcase artifact replaces the last known good output.
+- **Showcase validation** — checks cover schema, layout, HTML/SVG, routing and label clearance.
 - **Failures come with a repair receipt** — `validate --json` and `deliver --json` return stable rule codes, the exact subject, measured evidence, and only supported repair controls instead of a Node stack or an unstructured retry guess.
 - **Last-good live preview** — an optional desktop loop watches one JSON file, refreshes only after the latest candidate passes every gate, and keeps the previous verified diagram visible when a save is incomplete or invalid.
 - **Truthful interaction** — focus, upstream/downstream reach, exact routes, role comparison, and stories reuse authored nodes and relationships instead of inventing topology or claiming runtime impact.
-- **Source evidence, only when requested** — Evidence-backed Architecture nodes mark themselves `SRC n` and open Git-verified files and line ranges pinned to one public commit; ordinary artifacts stay source-free.
-- **Portable by default** — the result is one HTML file; exports remain full-diagram and free of temporary viewer state.
+- **Source evidence** — the accessible label of a source-backed node includes the source count. Focus the node to see Git-verified paths and any pinned line ranges in Passport.
+- **Portable by default** — the result is one HTML file; full-diagram exports omit temporary controls and selections.
 
 Archify is not a general-purpose drawing editor or a Mermaid theme. It turns technical intent into a communication artifact.
 
@@ -381,7 +459,7 @@ Archify is not a general-purpose drawing editor or a Mermaid theme. It turns tec
 | **Generate** | The agent creates typed JSON IR from your description. |
 | **Validate** | Bundled validators and layout rules check the source; failures identify the exact local repair in machine-readable JSON. |
 | **Preview (optional)** | A loopback-only desktop session watches one source and reloads only verified revisions; failures keep the last-good artifact. |
-| **Deliver** | A same-directory candidate is rendered and checked; only a passing artifact atomically replaces the target, then optional `--open` launches that exact file. |
+| **Deliver** | `deliver` writes the checked HTML and receipt. Native `finalize` then runs a strict provenance check and browser check on the delivered file. |
 | **Iterate** | The agent updates the source while unrelated structure stays stable. |
 
 Useful repository commands:
@@ -400,7 +478,7 @@ node bin/archify.mjs deliver workflow examples/agent-tool-call.workflow.json /tm
 
 `deliver --open` is an opt-in one-shot handoff after commit. Opener failure preserves success; JSON remains on stdout and the absolute fallback path goes to stderr.
 
-On failure, `validate --json` and `deliver --json` emit one JSON object. Apply only each `diagnostics[]` subject's `supportedFixes`, within the Skill's two correction rounds; visual review remains separate.
+On failure, `validate --json` and `deliver --json` emit one JSON object. For an editable draft, use the affected subject's `supportedFixes`. If the same issue survives two focused repairs, inspect the measurements or contract, retry once with that evidence and report any remaining gap. [Repair limits](archify/references/delivery-contract.md#failed-finalize-and-candidate-repair) apply per issue. Visual review is separate.
 
 Settings:
 
@@ -408,17 +486,24 @@ Settings:
 {
   "meta": {
     "locale": "en",
-    "animation": "trace",
     "visual_preset": "signal-flow"
   }
 }
 ```
 
-`meta.locale` localizes page title, Legend, states/errors, a11y, HTML/SVG `lang`—never authored content. `en`, `zh-CN`, `zh-TW`, `es`, `ko`, and `ar` are bundled and need only `meta.locale`; `meta.translations` (canonical message key → translated string) overrides individual keys and keeps the rest of the language. Other languages supply their catalog there (see `archify/examples/locales/`), or the renderer falls back to English and discloses it. Static omits `animation`; `classic` defaults.
+`meta.locale` localizes page title, Legend, states/errors, a11y, HTML/SVG `lang`—never authored content. `en`, `zh-CN`, `zh-TW`, `es`, `ko`, `ar`, `ru`, `th`, `ja`, and `pt-BR` are bundled and need only `meta.locale`; `meta.translations` (canonical message key → translated string) overrides individual keys and keeps the rest of the language. Other languages supply their catalog there (see `archify/examples/locales/`), or the renderer falls back to English and discloses it.
+
+Omit `meta.animation`. The Viewer starts in Still unless the reader has saved a Live preference. Legacy `trace` and `none` values are accepted but do not control startup motion.
 
 </details>
 
 ## Explore and share the output
+
+Set `meta.visual_preset` for the initial style or press `S` to cycle through **8 visual presets**. Choose `classic` (default), `signal-flow`, `blueprint` or `editorial`, or try a hand-drawn or illustrated style with `sketch`, `pastel`, `playbook` or `notebook`. Architecture, Workflow, Sequence, Dataflow and Lifecycle also support **49 visible semantic icons** (plus `none`).
+
+For a quick adjustment in standalone HTML, press **Shift+E** to enter optional [Direct Edit](archify/references/viewer-runtime.md#presets-and-direct-edit). Edit text and styling or move nodes. Sequence, Timeline and Waterfall keep positions locked. **Done** keeps changes in the current session. Reopening shows the original, so copy or download the JSON patch to reapply it later. The source stays unchanged.
+
+Use **Export → Excalidraw** or the `export-excalidraw` CLI to save an editable `.excalidraw` file offline.
 
 | Action | Control |
 |---|---|
@@ -429,7 +514,9 @@ Settings:
 | Compare one or two semantic roles | <kbd>L</kbd> or `LENS` |
 | Open the live overview radar | <kbd>M</kbd> or `MAP` |
 | Enter Presentation Stage | <kbd>F</kbd> |
-| Choose visual style (`S` cycles) / toggle theme / open Export | <kbd>S</kbd> / <kbd>T</kbd> / <kbd>E</kbd> |
+| Play a guided story or export video / editable slides (diagrams with a story) | Motion control → `Story` · Export → `Story video` · CLI `archify story pptx` |
+| Direct Edit with alignment guides and JSON patch recovery | Viewer toolbar → `Edit` or <kbd>Shift+E</kbd> |
+| Choose visual preset (`S` cycles all 8) / toggle theme / open Export (`.excalidraw`, SVG, PNG, WebP, JPEG, WebM/MP4) | <kbd>S</kbd> / <kbd>T</kbd> / <kbd>E</kbd> |
 | Zoom or reset | <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> |
 
 Stable links can restore `#focus=<id>`, `#focus=<id>&reach=upstream|downstream`, `#relation=<id>`, `#route=<source>~<target>`, and `#lens=<kind>~<kind>`. Live repeats connection flow until paused; semantic previews remain bounded. Motion respects `prefers-reduced-motion` and never enters canonical exports.
@@ -437,6 +524,8 @@ Stable links can restore `#focus=<id>`, `#focus=<id>&reach=upstream|downstream`,
 The complete generation and viewer contract lives in [`archify/SKILL.md`](archify/SKILL.md).
 
 ## Installation options
+
+For manual upload, download the `archify.zip` asset from the latest stable Archify release on [GitHub Releases](https://github.com/tt-a1i/archify/releases).
 
 | Surface | Install location or method | Capability |
 |---|---|---|
@@ -446,16 +535,16 @@ The complete generation and viewer contract lives in [`archify/SKILL.md`](archif
 | **Claude.ai** | Upload `archify.zip` under Settings → Capabilities → Skills | Depends on Node.js access in the sandbox |
 | **Project Knowledge** | Upload `archify.zip` to the project | Prompt-driven architecture fallback |
 | **Hermes Agent** | Opt-in: `hermes skills install skills-sh/tt-a1i/archify/archify -y` | Community Skill-only integration; Node `>=18`; not a Nous official product. No telemetry. It is not a switcher target. [Details](integrations/hermes-agent/README.md). |
-| **DeepSeek Harness** | Opt-in: `dsh plugin --profile web add @tt-a1i/archify-dsh@1.0.0`. Invoke: `Use the archify skill to map this repository's runtime architecture.` Remove: `dsh plugin --profile web remove @tt-a1i/archify-dsh`. | Community integration for developer-preview `@deepseek-ai/dsh@0.1.2-rc.1`; Node `^22.19.0 \|\| >=24.0.0`; not an official DeepSeek product. No telemetry. Shell files need exact workspace paths, not Web Produced Files. [Details](integrations/deepseek-harness/README.md). |
+| **DeepSeek Harness** | Opt-in: `dsh plugin --profile web add @tt-a1i/archify-dsh@1.2.0`. Invoke: `Use the archify skill to map this repository's runtime architecture.` Remove: `dsh plugin --profile web remove @tt-a1i/archify-dsh`. | Community integration for developer-preview `@deepseek-ai/dsh@0.2.2-rc.5`; Node `^22.19.0 \|\| >=24.0.0`; not an official DeepSeek product. No telemetry. Shell files need exact workspace paths, not Web Produced Files. [Details](integrations/deepseek-harness/README.md). |
 
 ## Reference and scope
 
-- [Schema reference](archify/schemas/README.md) · [Skill](archify/SKILL.md) · [Examples](archify/examples/) · [Agent cookbook](docs/authoring-cookbook.md)
+- [Schema reference](archify/schemas/README.md) · [Skill](archify/SKILL.md) · [Examples](archify/examples/) · [Authoring defaults](archify/references/authoring-defaults.md)
 - [Changelog](CHANGELOG.md)
 - [Roadmap](ROADMAP.md)
-- [Generated Proof Lab](https://archify.si/gallery.html)
+- [Generated Proof Lab](https://archify.si/gallery)
 
-Automatic Mermaid parsing, general-purpose auto-layout, hosted sharing, and WYSIWYG editing are intentionally outside the current scope.
+Built-in lossless automatic Mermaid parsing inside the Skill CLI, hosted sharing, and a full WYSIWYG drawing suite are outside the current scope. For instant client-side conversion of 6 Mermaid diagram types (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`, `erDiagram`, `classDiagram`, `timeline`), use the zero-upload browser tool at [archify.si/mermaid-editor](https://archify.si/mermaid-editor). For post-generation adjustments, opt-in **Offline Direct Edit** supports magnetic alignment guides, multi-select, styling controls and JSON patch recovery. Architecture diagrams can opt into automatic placement with `layout.mode: "auto"`. Other diagram types follow their own renderer rules. For example, Tree computes node positions from the parent relationships you define.
 
 ## Community
 
@@ -469,7 +558,7 @@ Connect with other users and developers, share ideas, request features, report b
 
 <table>
 <tr>
-  <td align="center"><strong><img src="docs/assets/community/wechat.svg" alt="" width="18" /> WeChat</strong><br/><img src="docs/assets/community/wechat-qr.png" alt="Archify Official WeChat group QR code" width="300" height="318" /></td>
+  <td align="center"><strong><img src="docs/assets/community/wechat.svg" alt="" width="18" /> WeChat</strong><br/><img src="docs/assets/community/wechat-qr.png" alt="Archify Official WeChat group QR code" width="300" height="300" /></td>
   <td align="center"><strong><img src="docs/assets/community/qq.svg" alt="" width="18" /> QQ</strong><br/><img src="docs/assets/community/qq-qr.png" alt="Archify Official QQ group QR code" width="300" height="300" /></td>
 </tr>
 </table>
@@ -479,6 +568,7 @@ Connect with other users and developers, share ideas, request features, report b
 ## Official channels and third-party services
 
 - **Open-source project:** Current source and packages built from it are available under the [Apache License 2.0](LICENSE); previously published releases retain their original licenses.
+- **Package disambiguation:** `@tt-a1i/archify` and `@tt-a1i/archify-mcp` are not yet published on npm, and no Homebrew formula is published yet. The unrelated npm package `archify@0.0.4` is **not** this project.
 - **Official website:** [archify.si](https://archify.si) currently provides project information, examples, and installation guidance.
 - **Third-party services:** Pricing, data handling, and support are determined by the respective provider. A similar name or domain does not establish an official affiliation.
 
@@ -492,7 +582,7 @@ Historical MIT grants remain in effect; see [NOTICE](NOTICE) and [LICENSE-MIT](L
 
 Building a standalone package on Archify? [Submit it to the community catalog](community/README.md#submitting-a-package); the guide includes a collapsible example and complete Chinese steps.
 
-Issues, pull requests, and real-world diagrams are welcome. Start with the [contribution guide](CONTRIBUTING.md), use the reproducible bug form for failures, or submit a validated diagram through the [community showcase form](https://github.com/tt-a1i/archify/issues/new?template=showcase.yml).&nbsp;·&nbsp;[LINUX&nbsp;DO](https://linux.do)
+Issues, pull requests, and real-world diagrams are welcome. Start with the [contribution guide](CONTRIBUTING.md), use the reproducible bug form for failures, or submit a validated diagram through the [community showcase form](https://github.com/tt-a1i/archify/issues/new?template=showcase.yml). To clone this repository without downloading historical binaries, run `git clone --filter=blob:none https://github.com/tt-a1i/archify.git`.&nbsp;·&nbsp;[LINUX&nbsp;DO](https://linux.do)
 
 ## Support Archify
 
@@ -517,6 +607,14 @@ Scan the QR code below with Alipay, or save it and open it in Alipay to scan.
 </details>
 
 Using Archify, sharing it, reporting bugs, and contributing improvements are also ways to help.
+
+[Code Analysis: setup and usage](archify/modules/code-analysis/docs/USAGE.md).
+
+## Contributors
+
+Thanks to everyone who helped build Archify. [Go follow them.](https://github.com/tt-a1i/archify/graphs/contributors) ❤️ · [Search & browse contributor cards on archify.si ↗](https://archify.si/contributors)
+
+<p align="center"><a href="https://github.com/tt-a1i/archify/graphs/contributors"><img alt="Archify contributors" src="https://raw.githubusercontent.com/tt-a1i/archify/contributors/contributors.svg" width="1000" /></a></p>
 
 ## Star History
 

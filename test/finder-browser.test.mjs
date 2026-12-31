@@ -41,15 +41,16 @@ test('Finder preserves search, keyboard, contextual Route selection and cleanup'
   // repository verification and brand rendering have their own tests.
   files.metadata = path.join(scratch, 'metadata.html');
   const metadataSource = fs.readFileSync(files.architecture, 'utf8');
-  assert.ok(metadataSource.includes('    Archify.finder = (function () {'), 'Finder fixture anchor');
+  const finderAnchor = /Archify\.finder\s*=\s*\(function\s*\(\)\s*\{/;
+  assert.match(metadataSource, finderAnchor, 'Finder fixture anchor');
   fs.writeFileSync(files.metadata, metadataSource.replace(
-    '    Archify.finder = (function () {', `
+    finderAnchor, (match) => `
     document.querySelector('[data-node-id="api"]').setAttribute('data-node-brand', 'finder-brand-token');
     var finderOriginalSources = Archify.sourceEvidence.node;
     Archify.sourceEvidence.node = function (id) {
       return id === 'api' ? [{path:'src/finder-proof.js',label:'Finder proof',line:12,endLine:18}] : finderOriginalSources(id);
     };
-    Archify.finder = (function () {`));
+    ${match}`));
   const browser = new ChromeVisualBrowser(chrome);
   t.after(() => browser.close());
   const session = await browser.sessionPromise;
@@ -112,8 +113,7 @@ test('Finder preserves search, keyboard, contextual Route selection and cleanup'
         status:document.getElementById('node-finder-status').textContent,
         results:[...panel.querySelectorAll('.node-finder-result')].map(el=>({id:el.dataset.nodeId,badge:el.querySelector('em').textContent,aria:el.getAttribute('aria-label')})),
         activeId:document.activeElement.id, activeNode:document.activeElement.getAttribute('data-node-id'),
-        focus:Archify.focus.active(), route:Archify.routeProbe.active(),
-        routeFinder:document.getElementById('route-probe').getAttribute('data-finder-open'),
+        focus:Archify.focus.active(),
         errors:finderErrors,
         external:performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/^https?:/.test(n))};
     })()`);
@@ -167,6 +167,28 @@ test('Finder preserves search, keyboard, contextual Route selection and cleanup'
     const reset = await snapshot('default-restored'); assert.equal(reset.context, 'focus'); assert.equal(reset.results.length, reset.count);
   });
 
+  await t.test('composing global shortcuts preserve Viewer state and default input behavior', async () => {
+    await load();
+    await run('Archify.preset.open()');
+    for (const signal of [{isComposing:true}, {isComposing:false,keyCode:229}]) {
+      for (const shortcut of ['/', '?', 't', 's', 'e', 'f', 'm', '+', '=', '-', '0', 'Escape']) {
+        const result = await run(`(async () => {
+          const state = () => ({finder:Archify.finder.isOpen(),guide:Archify.guide.isOpen(),presetOpen:Archify.preset.isOpen(),
+            preset:Archify.preset.current(),theme:document.documentElement.getAttribute('data-theme'),
+            exporting:Archify.exportMenu.isOpen(),presentation:Archify.presentation.active(),radar:Archify.radar.isOpen(),
+            camera:Archify.view.state(),
+            focus:document.activeElement.id,hash:location.hash});
+          const before = state(), event = new KeyboardEvent('keydown', ${JSON.stringify({key:shortcut,bubbles:true,cancelable:true,...signal})});
+          document.dispatchEvent(event);
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return {before,after:state(),prevented:event.defaultPrevented};
+        })()`);
+        assert.equal(result.prevented, false, `${shortcut} ${JSON.stringify(signal)} remains owned by the input method`);
+        assert.deepEqual(result.after, result.before, `${shortcut} ${JSON.stringify(signal)} preserves Viewer state`);
+      }
+    }
+  });
+
   await t.test('trusted keyboard navigation, selection and Escape preserve focus boundaries', async () => {
     await load();
     await key('/', 'Slash', 191); await opened();
@@ -183,6 +205,7 @@ test('Finder preserves search, keyboard, contextual Route selection and cleanup'
     await key('/', 'Slash', 191); await opened(); await search('API Server');
     // Slash in an input must not reopen the panel and erase the query.
     await key('/', 'Slash', 191); assert.equal(await run(`document.getElementById('node-finder-input').value`), 'API Server');
+    assert.deepEqual(await run(`(()=>{const input=document.getElementById('node-finder-input'),event=new KeyboardEvent('keydown',{key:'Enter',keyCode:229,bubbles:true,cancelable:true});input.dispatchEvent(event);return {prevented:event.defaultPrevented,open:Archify.finder.isOpen(),focus:document.activeElement.id};})()`),{prevented:false,open:true,focus:'node-finder-input'});
     await key('Enter', 'Enter', 13);
     await run(`finderWait(() => !document.querySelector('.diagram-container').hasAttribute('data-camera-transaction'))`);
     const selected = await snapshot('normal-selection');
@@ -191,59 +214,11 @@ test('Finder preserves search, keyboard, contextual Route selection and cleanup'
     assert.equal(await run(`(() => {const n=document.querySelector('.diagram-container svg [data-node-id="api"]').getBoundingClientRect(),s=Archify.viewerChromeLayout.stageRect();return n.right>s.left&&n.left<s.right&&n.bottom>s.top&&n.top<s.bottom;})()`), true);
   });
 
-  await t.test('real Route controls select source and target; cancellation restores Route focus', async () => {
-    await load(); await click('#btn-route-probe'); await click('#route-probe-find'); await opened();
-    let state = await snapshot('route-source');
-    assert.equal(state.context, 'route-source'); assert.equal(state.routeFinder, 'true');
-    assert.ok(ids(state).includes('users')); assert.ok(!ids(state).includes('db'));
-    await key('Escape', 'Escape', 27);
-    state = await snapshot('route-source-cancel'); assert.equal(state.route, 'source'); assert.equal(state.routeFinder, null); assert.equal(state.activeId, 'route-probe-find');
-    await click('#route-probe-find'); await opened(); await search('Users');
-    await click('.node-finder-result[data-node-id="users"]');
-    state = await snapshot('route-source-selected'); assert.equal(state.route, 'target'); assert.equal(state.open, false); assert.equal(state.routeFinder, null);
-    await click('#route-probe-find'); await opened();
-    state = await snapshot('route-target'); assert.equal(state.context, 'route-target');
-    assert.ok(ids(state).includes('db')); assert.ok(!ids(state).includes('users')); assert.ok(!ids(state).includes('auth'));
-    assert.match(state.results.find(item => item.id === 'db').badge, /4/);
-    assert.equal(await run(`Archify.finder.select('auth')`), false);
-    assert.equal(await run('Archify.finder.isOpen()'), true);
-    await run(`Archify.outline.select('auth')`);
-    assert.equal(await run('Archify.routeProbe.active()'), 'target');
-    await key('Escape', 'Escape', 27);
-    assert.equal((await snapshot('route-target-cancel')).activeId, 'route-probe-find');
-    await click('#route-probe-find'); await opened(); await search('PostgreSQL');
-    await key('Enter', 'Enter', 13);
-    state = await snapshot('route-result'); assert.equal(state.route, 'result'); assert.equal(state.routeFinder, null); assert.equal(state.open, false);
-    const result = await run('Archify.routeProbe.result()');
-    assert.deepEqual(result.nodes, ['users', 'cdn', 'lb', 'api', 'db']); assert.equal(result.hops, 4);
-    assert.equal(await run('Archify.finder.context()'), 'route-target');
-    await run(`Archify.outline.select('auth')`);
-    assert.equal(await run('Archify.focus.active()'), 'auth', 'the index must focus nodes after a completed Route');
-    assert.equal(await run('Archify.routeProbe.active()'), null);
-    // A sink is allowed by Route's public API even though the source picker
-    // filters it out. Its actual target context must render an empty list.
-    await run(`Archify.routeProbe.begin({source:'db'})`);
-    await click('#route-probe-find'); await opened();
-    state = await snapshot('route-empty-target');
-    assert.equal(state.context, 'route-target'); assert.deepEqual(ids(state), []); assert.equal(state.empty, false);
-    await key('Enter', 'Enter', 13); assert.equal(await run('Archify.routeProbe.active()'), 'target');
-    await key('Escape', 'Escape', 27);
-    await click('#route-probe-clear');
-    assert.equal(await run('Archify.finder.context()'), 'route-target');
-    await run(`Archify.outline.select('api')`);
-    assert.equal(await run('Archify.focus.active()'), 'api', 'the index must focus nodes after clearing Route selection');
-    assert.equal(await run('Archify.routeProbe.active()'), null);
-    await key('/', 'Slash', 191); await opened();
-    assert.equal((await snapshot('route-cleared-default')).context, 'focus');
-  });
-
   await t.test('panel coordination, outside clicks, repeated close and embed retain baseline semantics', async () => {
     await load();
     await run('Archify.exportMenu.open(); Archify.finder.open()'); await opened();
     assert.equal(await run('Archify.exportMenu.isOpen()'), false);
-    await run('Archify.semanticLens.open(); Archify.finder.open()'); await opened();
-    assert.equal(await run('Archify.semanticLens.isOpen()'), false);
-    await run(`Archify.finder.close(); document.querySelector('[data-legend-kind][role="button"]').focus()`);
+    await run(`Archify.finder.close(); document.querySelector('[data-legend-kind]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))`);
     assert.equal(await run(`document.querySelector('.diagram-container > svg').hasAttribute('data-legend-preview-active')`), true);
     await run('Archify.finder.open()'); await opened();
     assert.equal(await run(`document.querySelector('.diagram-container > svg').hasAttribute('data-legend-preview-active')`), false);

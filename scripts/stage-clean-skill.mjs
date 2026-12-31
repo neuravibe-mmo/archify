@@ -24,7 +24,10 @@ const REQUIRED_INPUTS = new Set([
   'archify/scripts/update-contract.mjs',
   'archify/skill-release.json',
 ]);
+// Older release trees (including pinned DSH sources) predate some splits.
+// Require these files only when the staged runtime references them.
 const RUNTIME_DEPENDENCIES = Object.freeze([
+  'archify/renderers/shared/generated-architecture.mjs',
   'archify/renderers/shared/atomic-output.mjs',
   'archify/renderers/shared/output-path.mjs',
   'archify/renderers/shared/path-semantics.mjs',
@@ -35,6 +38,8 @@ const EXCLUDED_FILES = new Set([
   'archify/package-lock.json',
   'archify/scripts/generate-brand-marks.mjs',
   'archify/scripts/generate-validators.mjs',
+  'archify/modules/code-analysis/scripts/build-python.mjs',
+  'archify/modules/code-analysis/scripts/build-vendor.mjs',
 ]);
 const EXCLUDED_SEGMENTS = new Set([
   '.DS_Store',
@@ -99,8 +104,16 @@ function requireTrackedFile(repoRoot, relative) {
 function excluded(relative) {
   if (EXCLUDED_FILES.has(relative)) return true;
   const insideSkill = relative.slice('archify/'.length);
-  if (insideSkill === 'test' || insideSkill.startsWith('test/')) return true;
-  return insideSkill.split('/').some((segment) => (
+  const segments = insideSkill.split('/');
+  if (segments[0] === 'test') return true;
+  if (segments[0] === 'modules' && segments[1] === 'code-analysis' && segments[2] === 'test') return true;
+  if (segments[0] === 'modules' && segments[1] === 'code-analysis' && segments[2] === 'extract' && segments[3] === 'py') {
+    if (segments.length === 5 && (segments[4] === 'tsconfig.json' || segments[4].endsWith('.ts'))) return true;
+    if (segments[4] === 'upstream') {
+      return !(segments.length === 6 && (segments[5] === 'LICENSE.txt' || segments[5] === 'UPSTREAM.json'));
+    }
+  }
+  return segments.some((segment) => (
     EXCLUDED_SEGMENTS.has(segment) || segment.startsWith('.validator-check-')
   ));
 }
@@ -197,9 +210,7 @@ function snapshotSourceEntry(entry) {
   }
 }
 
-function cleanPackageManifestEntry(packageEntries) {
-  const packageEntry = packageEntries.find((entry) => entry.relative === 'archify/package.json');
-  if (!packageEntry) throw new Error('required package input is missing: archify/package.json');
+function cleanPackageManifestEntry(packageEntry) {
   const packageJson = JSON.parse(packageEntry.content.toString('utf8'));
   delete packageJson.scripts;
   delete packageJson.devDependencies;
@@ -562,7 +573,11 @@ export function stageCleanSkill({ repoRoot = scriptRoot, destination, modeManife
   validateRuntimeDependencies(packageEntries);
   validateLicenseInputs(resolvedRoot, packageEntries);
   validateThirdPartyNoticeInputs(resolvedRoot, packageEntries);
-  cleanPackageManifestEntry(packageEntries);
+  const manifest = packageEntries.find(entry => entry.relative === 'archify/package.json');
+  if (!manifest) throw new Error('required package input is missing: archify/package.json');
+  cleanPackageManifestEntry(manifest);
+  const analysis = packageEntries.find(entry => entry.relative === 'archify/modules/code-analysis/package.json');
+  if (analysis) cleanPackageManifestEntry(analysis);
 
   const modes = Object.fromEntries(
     packageEntries

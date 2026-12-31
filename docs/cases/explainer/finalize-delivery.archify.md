@@ -1,73 +1,68 @@
-# Archify finalize 经过哪些模块？失败时旧产物怎么保住？ {#finalize-modules}
+# Archify finalize 失败时，旧 HTML 还在吗？ {#finalize-modules}
 
-`finalize` 是编排器，不是渲染器：`runFinalize` 按序调用 `deliver → check → browser-check` 三个子命令（validate 内嵌在 deliver 里），每道门用 sha256 与 `receiptId` 验收回执绑定的是本产物，第一道失败即停。旧产物只在 deliver 的提交点被替换。新 HTML 先在同目录 `.archify-delivery-*` 暂存区渲染并通过检查，提交时旧文件先备份、再用硬链接换上。中途失败自动回滚，连回滚都失败就保留恢复目录。
+先看失败发生在哪一步。渲染失败时，旧 HTML 仍在。严格复查或浏览器检查失败时，新 HTML 已写入，但本次交付未通过。
 
-- 三道门复用同一个 CLI；finalize 校验每份回执的类型、字节数与哈希。[](source:finalize-mjs)
-- 提交前目标路径零写入；提交时先备份再 `linkSync`，任何绑定不符即中止。[](source:commit)
-- 交付锁与 pending journal 让中断 fail-closed：并发被拒，残留态不可信。[](source:deliver)
-- 边界：commit 成功后 check 或 browser-check 失败不回滚，旧产物只保到提交点。
+- `deliver` 在临时目录里渲染和校验。通过后，它才把新 HTML 和交付记录写到目标位置。[](source:publish)
+- `check` 复查刚写入的文件。通过后，原生图还要运行 `browser-check`。[](source:finalize-mjs)
+- 一页式解答默认只运行到 `check`。加上 `--browser-check` 才会启动浏览器检查。[](source:browser-mode)
 
-@answer scope="Archify @ 82c47ca · bin/finalize.mjs + archify.mjs · explainer 默认无 browser-check 门"
-@meta locale=zh-CN repo_url=https://github.com/tt-a1i/archify repo_revision=82c47ca31d83749020ff30d6b1172248e71d255d
-@source finalize-mjs title="runFinalize 编排器" path=archify/bin/finalize.mjs lines=722:1050
-@source commit title="commitDeliveryPair：备份、提交、回滚" path=archify/bin/archify.mjs lines=3236:3624
-@source deliver title="commandDeliver 交付主流程" path=archify/bin/archify.mjs lines=4400:5301
-@source check-cmd title="check 与 provenance 检查" path=archify/bin/archify.mjs lines=5418:5659
-@source recover title="recover-output.mjs 恢复入口" path=archify/bin/recover-output.mjs lines=1:41
+@answer scope="Archify · 8e9e3c91e · 本地 HTML 交付"
+@meta locale=zh-CN style=product repo_url=https://github.com/tt-a1i/archify repo_revision=8e9e3c91efa0f5a25b418cbb01fdc9b697cb20a4
+@source publish title="提交 HTML 和交付记录" path=archify/bin/cli/delivery-command.mjs lines=883:894
+@source finalize-mjs title="runFinalize 的执行顺序" path=archify/bin/finalize.mjs lines=1310:1325
+@source browser-mode title="浏览器检查的启用条件" path=archify/bin/finalize.mjs lines=1160:1163
+@source embedded title="复用 deliver 的校验结果" path=archify/bin/finalize.mjs lines=1429:1447
+@source binding title="检查最新交付状态、哈希和字节数" path=archify/bin/cli/delivery-provenance.mjs lines=594:630
+@source files title="逐个写入目标文件" path=archify/bin/cli/delivery-transaction.mjs lines=587:608
+@source rollback title="确认文件归属后尝试回滚" path=archify/bin/cli/delivery-transaction.mjs lines=672:694
+@source recovery title="无法恢复时保留的文件和诊断" path=archify/bin/cli/delivery-transaction.mjs lines=97:116
 
-## finalize 把一次交付拆成哪几道门？ {#gates}
+## 原生图的四项结果是怎么来的？ {#why-gates}
 
-explainer 候选先经 `prepareExplainerInput` 编译成冻结 bundle，每道门前后复核其依赖未变。原生图默认三道门全跑；explainer 只跑 `deliver + check`，加 `--browser-check` 才开浏览器门。
-
-@workflow id=finalize-gates title="finalize 的模块链"
-| lane orch | 编排 bin/finalize.mjs |
-| lane del | 交付 deliver 子命令 |
-| lane ver | 验证子命令 |
-| cli | commandFinalize 解析参数 | backend | orch |
-| snap | 快照候选·开收据 | backend | orch |
-| del | 锁+journal+暂存渲染 | backend | del |
-| commit | commitDeliveryPair | backend | del |
-| chk | check 严格复查 | backend | ver |
-| brw | browser-check Chrome | backend | ver |
-| rec | .finalize.json 收据 | database | orch |
-| cli > snap | |
-| snap > del | |
-| del > commit | |
-| commit > chk | pass |
-| chk > brw | pass |
-| brw > rec | |
+@workflow id=finalize-gates title="原生图从暂存到浏览器检查的顺序"
+| role frontend | 交付前校验 |
+| role backend | 写入文件 |
+| role security | 交付后检查 |
+| lane delivery | deliver |
+| lane verify | check |
+| lane browser | browser-check |
+| stage | 暂存并校验 | frontend | delivery |
+| commit | 写入新文件 | backend | delivery |
+| check | 严格复查 | security | verify |
+| chrome | 浏览器检查 | security | browser |
+| stage > commit | 通过 |
+| commit > check | 已交付 | emphasis |
+| check > chrome | 通过 |
 
 @steps id=gate-steps
-| parse | commandFinalize 解析参数 | 解析质量、repo、out-dir；explainer 预编译为冻结 bundle；并行启动有界 update 检查。 | finalize-gates | cli |
-| snap | 快照候选·开收据 | 记录输入 sha256；两个收据路径先原子捕获再写。 | finalize-gates | snap |
-| del | 锁+journal+暂存渲染 | 拿交付锁、写 pending journal，渲染与自检都在暂存区；任一门失败即停并写诊断。 | finalize-gates | del |
-| chk | check 严格复查 | provenance=current 且 sha 匹配后跑严格检查，再过浏览器门。 | finalize-gates | chk |
+| prepare | 暂存并校验 | `validate` 记录 `deliver` 内部的校验结果，无需单独再跑一次。 | finalize-gates | stage |
+| write | 写入新文件 | `commitDeliveryPair` 提交 HTML 和对应的 `.delivery.json`。后续检查读取这个版本。 | finalize-gates | commit |
+| verify | 严格复查 | `check --require-provenance` 读取交付记录，核对 HTML 的哈希和字节数。 | finalize-gates | check |
+| inspect | 浏览器检查 | `browser-check` 也要求交付记录匹配，再用 Chrome 检查页面布局。 | finalize-gates | chrome |
 
-## 哪一步失败，旧产物处于什么状态？ {#failure-matrix}
+## 失败后，磁盘上会留下什么？ {#failure-and-recovery}
 
-| 失败点 | 输出路径上的旧产物 | 保护机制 |
-| --- | --- | --- |
-| 参数、输入或 validate 失败 | 原样未动 {good:安全} | 渲染前不碰目标；交付锁都还没拿 |
-| 暂存渲染或 deliver 内 artifact 检查失败 | 原样未动 {good:安全} | 候选只写 `.archify-delivery-*`；检查失败报 previous artifact was preserved |
-| `commitDeliveryPair` 中途失败 | 自动回滚 {good:安全} | 旧文件先备份成 `.previous-output` 与 `.previous-provenance`，异常时逐一 link 回目标并复核绑定 |
-| 回滚失败或锁丢失 | 留在恢复目录 {caution:需手工} | `recoveryRequired`：暂存目录不清理，`recover-output.mjs` 可恢复旧文件 |
-| 并发另一次 deliver，或残留 lock/pending | 被锁挡住 {good:安全} | `delivery/concurrent-attempt` 或 `lock-stale`，新交付拒绝开始 |
-| deliver 已提交后 check、browser-check 失败 | 已被新产物替换 {caution:边界} | 新产物已过自身检查；finalize 标 fail、写诊断，不自动回退 |
-
-## 一次 finalize 在磁盘上留下哪些文件？ {#sidecars}
-
-| 文件 | 角色 |
+| 失败时机 | 如何判断文件状态 |
 | --- | --- |
-| `<out>.delivery.json` | 成功 provenance：`receiptId`、spec 与 artifact 的 sha256、validation 摘要 |
-| `<out>.delivery-pending.json` | 进行中 journal；提交时删除，残留即交付中断的证据 |
-| `<out>.delivery-lock.json` | 交付锁；挡住并发与 stale 交付 |
-| `<out>.browser-check.json` | 浏览器证据回执；原生图默认产出 |
-| `<out>.finalize.json` 与 `-summary.json` | finalize 完整与压缩回执，经临时文件加绑定原子发布 |
-| `.archify-delivery-*` 目录 | 暂存区：spec 快照、渲染候选、`.previous-*` 备份；正常清理，需恢复时保留 |
+| 渲染或校验失败 | 旧 HTML 未被替换。若最新交付记录标明失败，严格复查会拒绝旧文件。 |
+| 写入过程中报错 | 程序在仍持有交付锁时尝试回滚。失去锁或无法确认文件归属时，旧文件可能无法恢复。 |
+| 交付后复查失败 | 新 HTML 已写入。复查失败会阻止交付通过，不会自动换回旧版。 |
 
-## 交付中断后按什么顺序确认？ {#recovery}
+HTML 和交付记录分开写入，不能保证同时生效。断电或进程中断可能留下锁、日志或备份。重启后仍需核对文件状态。
 
-- [ ] 看 `.finalize-summary.json` 的 `failedStage` 与 `diagnostics[].supportedFixes`，定位停在哪道门。
-- [ ] 报 `recoveryRequired` 时，运行 `node bin/recover-output.mjs <暂存目录>` 恢复保留的旧文件。
-- [ ] 发现残留 lock 或 pending 时，按诊断先串行恢复再重试，不直接删文件。
-- [ ] 需要回到旧版本时，提交点之后只能用自己的版本控制或备份。
+## 用哪些回执核对这次交付？ {#sidecars}
+
+以输出 `job.html` 为例，先看摘要里的 `failedStage` 和 `diagnostics`。
+
+| 查看内容 | 默认文件和用途 |
+| --- | --- |
+| 结果摘要 | `job.finalize-summary.json` 标出失败阶段和修复建议。 |
+| 交付记录 | `job.delivery.json` 记录最近一次交付的状态。成功时可核对文件哈希。 |
+| 完整过程 | `job.finalize.json` 列出各阶段的结果和耗时。 |
+| 浏览器检查 | `job.browser-check.json` 记录视口和主题。未请求浏览器检查时没有本次回执。 |
+
+## 中断后，重新运行前要确认什么？ {#next-steps}
+
+- [ ] 先确认是否还有交付进程在写同一目录。保留现有的锁、日志和备份。
+- [ ] 看到 `recoveryRequired` 时，按诊断核对备份和目标文件的归属，再决定如何恢复。
+- [ ] 处理完冲突后，单独重跑 `finalize`。确认本次回执显示通过，再交付 HTML。

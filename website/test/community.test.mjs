@@ -97,3 +97,78 @@ test('community catalog: every evidence link preserves its registry label and UR
       (entry.evidence || []).map(item => ({ label: `${item.label} ↗`, url: item.url })));
   }
 });
+
+
+test('community sponsors: homepage strip anchor resolves and sponsor links disclose sponsorship', () => {
+  const dom = communityDom();
+  const section = elements(dom, 'section').find((node) => attr(node, 'id') === 'sponsors');
+  assert.ok(section, 'community.html must carry the #sponsors anchor that the homepage strip links to');
+
+  const outbound = elements(section, 'a').filter((node) => (attr(node, 'href') || '').startsWith('https://'));
+  const ambassador = outbound.filter((node) => (attr(node, 'href') || '').startsWith('https://devin.ai'));
+  const paid = outbound.filter((node) => !(attr(node, 'href') || '').startsWith('https://devin.ai'));
+  assert.ok(paid.length >= 2, 'the paid sponsor cards must render outbound links');
+  for (const link of paid) {
+    assert.equal(attr(link, 'target'), '_blank', 'sponsor links must open externally');
+    assert.ok((attr(link, 'rel') || '').split(/\s+/).includes('sponsored'), 'sponsor links must disclose rel="sponsored"');
+  }
+  assert.equal(ambassador.length, 1, 'sponsors section must include the unpaid Devin Ambassador mark');
+  assert.equal(attr(ambassador[0], 'href'), 'https://devin.ai', 'Devin Ambassador mark must link to https://devin.ai');
+  assert.equal(attr(ambassador[0], 'target'), '_blank', 'Devin Ambassador mark must open externally');
+  const ambassadorRel = (attr(ambassador[0], 'rel') || '').split(/\s+/).filter(Boolean);
+  assert.ok(ambassadorRel.includes('noopener'), 'Devin Ambassador mark must use rel="noopener"');
+  assert.ok(!ambassadorRel.includes('sponsored'), 'Devin Ambassador mark must not imply paid sponsorship');
+
+  const communityPaidHrefs = [...new Set(paid.map((link) => attr(link, 'href')))];
+  for (const [file, expectedMoreHref, expectedLang] of [
+    ['index.html', 'community.html#sponsors', 'en'],
+    ['zh.html', 'zh/community.html#sponsors', 'zh'],
+  ]) {
+    const homeDom = parse(fs.readFileSync(path.join(dist, file), 'utf8'));
+    const strip = elements(homeDom, 'section').find((node) => hasClass(node, 'sponsors-strip'));
+    assert.ok(strip, `${file}: homepage must render the compact sponsors strip`);
+    assert.equal(
+      attr(strip, 'aria-label'),
+      expectedLang === 'zh' ? '合作伙伴与赞助' : 'Partners and sponsors',
+      `${file}: strip aria-label must match locale`,
+    );
+
+    const more = elements(strip, 'a').find((node) => hasClass(node, 'strip-more'));
+    assert.ok(more, `${file}: strip must retain the .strip-more link`);
+    assert.equal(attr(more, 'href'), expectedMoreHref, `${file}: .strip-more must route to ${expectedMoreHref}`);
+
+    const brandLinks = elements(strip, 'a').filter((node) => hasClass(node, 'strip-item'));
+    assert.equal(brandLinks.length, 1 + communityPaidHrefs.length, `${file}: strip must link Devin and every paid sponsor`);
+
+    const [stripAmbassador, ...stripPaid] = brandLinks;
+    assert.equal(attr(stripAmbassador, 'href'), 'https://devin.ai', `${file}: Devin strip item must link directly to https://devin.ai`);
+    assert.equal(attr(stripAmbassador, 'target'), '_blank', `${file}: Devin strip item must open externally`);
+    const stripAmbassadorRel = (attr(stripAmbassador, 'rel') || '').split(/\s+/).filter(Boolean);
+    assert.ok(stripAmbassadorRel.includes('noopener'), `${file}: Devin strip item must include rel="noopener"`);
+    assert.ok(stripAmbassadorRel.includes('noreferrer'), `${file}: Devin strip item must include rel="noreferrer"`);
+    assert.ok(!stripAmbassadorRel.includes('sponsored'), `${file}: Devin strip item must not imply paid sponsorship`);
+
+    assert.deepEqual(
+      stripPaid.map((link) => attr(link, 'href')),
+      communityPaidHrefs,
+      `${file}: paid strip items must link directly to the exact outbound sponsor URLs in community.html#sponsors`,
+    );
+    for (const link of stripPaid) {
+      assert.equal(attr(link, 'target'), '_blank', `${file}: paid strip item must open externally`);
+      const rel = (attr(link, 'rel') || '').split(/\s+/).filter(Boolean);
+      assert.ok(rel.includes('noopener'), `${file}: paid strip item must include rel="noopener"`);
+      assert.ok(rel.includes('noreferrer'), `${file}: paid strip item must include rel="noreferrer"`);
+      assert.ok(rel.includes('sponsored'), `${file}: paid strip item must include rel="sponsored"`);
+    }
+    const yuzuLink = stripPaid.find((link) => (attr(link, 'href') || '').includes('yuzuapi.com'));
+    assert.ok(yuzuLink, `${file}: paid strip items must include Yuzuapi`);
+    const yuzuLabel = expectedLang === 'zh' ? '柚子API（Yuzuapi）' : 'Yuzuapi';
+    assert.equal(
+      attr(yuzuLink, 'aria-label'),
+      expectedLang === 'zh' ? `${yuzuLabel}（在新标签页打开）` : `${yuzuLabel} (opens in new tab)`,
+      `${file}: Yuzuapi aria-label must match locale`,
+    );
+    const yuzuText = elements(yuzuLink, 'span').map((span) => (span.childNodes || []).map((c) => c.value || '').join('')).join('').trim();
+    assert.equal(yuzuText, yuzuLabel, `${file}: Yuzuapi visible label must match locale`);
+  }
+});

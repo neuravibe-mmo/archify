@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,6 +23,17 @@ const cli = path.join(skillRoot, 'bin', 'archify.mjs');
 const updateChecker = path.join(skillRoot, 'scripts', 'check-update.mjs');
 const updateContract = path.join(skillRoot, 'scripts', 'update-contract.mjs');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'archify-package-smoke-'));
+const compileCache = !process.env.NODE_COMPILE_CACHE && !process.env.NODE_V8_COVERAGE
+  && !process.env.NODE_OPTIONS?.includes('--experimental-test-coverage')
+  ? path.join(scratch, 'compile-cache') : null;
+if (compileCache) fs.mkdirSync(compileCache);
+
+function spawnEnv(options) {
+  const base = options.env ?? process.env;
+  return compileCache && !base.NODE_COMPILE_CACHE
+    ? { ...base, NODE_COMPILE_CACHE: compileCache }
+    : base;
+}
 
 function requireAbsent(relative) {
   if (fs.existsSync(path.join(skillRoot, relative))) {
@@ -34,6 +46,7 @@ function run(args, options = {}) {
     cwd: skillRoot,
     encoding: 'utf8',
     ...options,
+    env: spawnEnv(options),
   });
   if (result.status !== 0) {
     throw new Error([
@@ -50,6 +63,7 @@ function runExpectFailure(args, options = {}) {
     cwd: skillRoot,
     encoding: 'utf8',
     ...options,
+    env: spawnEnv(options),
   });
   if (result.status === 0) throw new Error(`archify ${args.join(' ')} unexpectedly passed`);
   return result.stdout;
@@ -82,7 +96,7 @@ async function verifyPackagedExplainer() {
   };
   const originalExplainer = preparedExplainer(explainerOutput);
   const requestDiagram = originalExplainer?.preparedDiagrams?.diagrams?.request;
-  if (originalExplainer?.sourceText !== explainerText || requestDiagram?.checks?.check?.ok !== true
+  if (originalExplainer?.source?.sha256 !== createHash('sha256').update(explainerText).digest('hex') || requestDiagram?.checks?.check?.ok !== true
       || !requestDiagram.semantic.nodes.some(node => node.id === 'api')
       || !requestDiagram.semantic.nodes.some(node => node.id === 'redis')
       || !requestDiagram.semantic.edges.some(edge => edge.from === 'api' && edge.to === 'redis')) {
@@ -110,6 +124,55 @@ async function verifyPackagedExplainer() {
 
 }
 
+function verifyPackagedStory(){
+  const input=path.join(scratch,'story-native.html'),brief=path.join(scratch,'story-brief.json'),output=path.join(scratch,'story-enhanced.html');
+  const options={cwd:scratch,env:{...process.env,NODE_PATH:'',ARCHIFY_UPDATE_CHECK_DISABLED:'1'}};
+  run(['render','workflow',path.join(skillRoot,'examples/agent-tool-call.workflow.json'),input],options);
+  const draft=JSON.parse(run(['story','draft',input,brief,'--json'],options));
+  if(!draft.ok)throw Error('packaged story draft failed');
+  const facts=JSON.parse(fs.readFileSync(draft.sourceMap,'utf8')),edge=facts.edges[0];
+  fs.writeFileSync(brief,JSON.stringify({version:2,title:'Read the tool handoff',intro:'Establish its context.',outro:'Return to the original graph.',scenes:[{title:'Read the relationship',points:[{anchor:edge.to,via:edge.id,title:'Follow this handoff',text:'Explain the selected connection with its source endpoints.'}]}]}));
+  const receipt=JSON.parse(run(['story','attach',input,brief,output,'--json'],options));
+  if(!receipt.ok)throw Error('packaged story attachment failed');
+  const html=fs.readFileSync(output,'utf8'),start=html.indexOf('<style id="archify-story-attachment-style">');
+  if(start<0||html.slice(0,start)+html.slice(html.lastIndexOf('</body>'))!==fs.readFileSync(input,'utf8'))throw Error('packaged story changed the native HTML');
+  const choreoSpec=path.join(scratch,'story-choreo.json'),svgStem=path.join(scratch,'story-choreo'),stageOut=path.join(scratch,'story-stage.html');
+  fs.writeFileSync(choreoSpec,JSON.stringify({
+    schema_version:1,title:'Smoke choreography',preset:'classic',
+    views:[{id:'main',type:'workflow',diagram:JSON.parse(fs.readFileSync(path.join(skillRoot,'examples/agent-tool-call.workflow.json'),'utf8'))}],
+    steps:[{view:'main',title:'Agent tool loop',body:'Walk through the tool invocation path.',focus:[facts.nodes[0].id]}],
+  }));
+  const val=JSON.parse(run(['story','validate',choreoSpec,'--json'],options));
+  if(!val.ok||val.steps!==1)throw Error('packaged story validate failed');
+  const svgRec=JSON.parse(run(['story','svg',choreoSpec,svgStem,'--theme','both','--still','--json'],options));
+  if(!svgRec.ok||svgRec.outputs.length!==2||svgRec.stills.length!==2)throw Error('packaged story svg failed');
+  const stageRec=JSON.parse(run(['story','stage',choreoSpec,stageOut,'--json'],options));
+  if(!stageRec.ok||!fs.readFileSync(stageOut,'utf8').includes('ArchifyStoryStage'))throw Error('packaged story stage failed');
+  process.stdout.write('packaged story scan, draft, attach and choreography passed without dependencies\n');
+}
+
+function verifyPackagedCodeAnalysis() {
+  // Parser and schema packages are vendored, so a copied Skill analyzes TS and
+  // Java sources without installing node_modules.
+  const repo = path.join(scratch, 'code-analysis-repo');
+  const files = {
+    'src/a/index.ts': 'export function a() { return 1; }\n',
+    'src/b/index.ts': 'import { a } from "../a/index";\nexport const b = () => a();\n',
+    'java/src/main/java/demo/App.java': 'package demo;\npublic class App { int run() { return 1; } }\n',
+  };
+  for (const [relative, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(repo, relative)), { recursive: true });
+    fs.writeFileSync(path.join(repo, relative), text);
+  }
+  for (const [root, language, expected] of [[repo, 'ts', 2], [path.join(repo, 'java'), 'java', 1]]) {
+    const result = JSON.parse(run(['code-analysis', 'check', root, '--language', language, '--json']));
+    if (result.status !== 'ok' || result.files !== expected) {
+      throw new Error(`packaged Code Analysis ${language} check failed: ${JSON.stringify(result).slice(0, 400)}`);
+    }
+  }
+  process.stdout.write('packaged Code Analysis analyzed TS and Java without dependencies\n');
+}
+
 async function verifyPackage() {
   if (!fs.existsSync(cli)) throw new Error(`packaged CLI not found at ${cli}`);
   requireAbsent('node_modules');
@@ -117,6 +180,8 @@ async function verifyPackage() {
   requireAbsent(path.join('scripts', 'generate-validators.mjs'));
   requireAbsent(path.join('scripts', 'generate-brand-marks.mjs'));
   requireAbsent('test');
+  requireAbsent(path.join('modules', 'code-analysis', 'node_modules'));
+  requireAbsent(path.join('modules', 'code-analysis', 'test'));
   requireAbsent('.hive');
   requireAbsent('.workbuddy');
 
@@ -163,6 +228,9 @@ async function verifyPackage() {
     throw new Error('packaged THIRD_PARTY_NOTICES.md must byte-match the repository notice');
   }
 
+  if (!fs.lstatSync(path.join(skillRoot, 'mcp/server.mjs'), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error('packaged skill is missing mcp/server.mjs');
+  }
   if (!fs.existsSync(updateChecker)) {
     throw new Error(`packaged update checker not found at ${updateChecker}`);
   }
@@ -217,6 +285,16 @@ async function verifyPackage() {
 
   run(['--help']);
   run(['doctor']);
+  const initialize = {
+    jsonrpc: '2.0', id: 1, method: 'initialize',
+    params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'package-smoke', version: '1.0.0' } },
+  };
+  const init = JSON.parse(run(['mcp'], {
+    cwd: scratch, input: `${JSON.stringify(initialize)}\n`, timeout: 10_000,
+  }));
+  if (init.jsonrpc !== '2.0' || init.id !== initialize.id || init.result?.serverInfo?.version !== packageJson.version) {
+    throw new Error('packaged MCP server did not initialize with the package version');
+  }
   const brands = JSON.parse(run(['brands', 'openai', '--json']));
   if (!brands.marks.some((mark) => mark.id === 'openai')) {
     throw new Error('packaged brand catalogue did not resolve openai');
@@ -248,6 +326,10 @@ async function verifyPackage() {
   }
 
   await verifyPackagedExplainer();
+
+  verifyPackagedStory();
+
+  verifyPackagedCodeAnalysis();
 
   const workflowLayout = JSON.parse(run([
     'validate', 'workflow', path.join(skillRoot, 'examples', fixtures[1][1]),

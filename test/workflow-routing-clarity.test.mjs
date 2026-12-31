@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { compileWorkflow } from '../archify/renderers/workflow/workflow-compiler.mjs';
+import { workflowEdgeCaptionBox } from '../archify/renderers/workflow/workflow-layout.mjs';
 
 function workflowFixture() {
   return JSON.parse(fs.readFileSync(
@@ -168,7 +169,10 @@ test('readable-v2 keeps clear backward branches straight after provisional port 
 });
 
 test('readable-v2 keeps clear adjacent routes straight without moving nodes or enlarging the canvas', () => {
-  const result = compileWorkflow({ workflow: workflowFixture(), qualityProfile: 'showcase' });
+  // Fix the original narrow columns to isolate route choice from text sizing.
+  const workflow = workflowFixture();
+  for (const node of workflow.nodes) node.width = 92;
+  const result = compileWorkflow({ workflow, qualityProfile: 'showcase' });
   assert.equal(result.ok, true, JSON.stringify(result.diagnostics, null, 2));
 
   // The reproduction already has sufficient room; routing must preserve its layout.
@@ -196,6 +200,20 @@ test('readable-v2 keeps clear adjacent routes straight without moving nodes or e
     { from: 'turn', to: 'tool', pointCount: 2 },
     { from: 'commit', to: 'project', pointCount: 2 },
   ], 'clear adjacent forward relationships should not take channel detours');
+});
+
+test('a wrapped return label leaves the short run out of its source visible', () => {
+  const result = compileWorkflow({ workflow: workflowFixture(), qualityProfile: 'showcase' });
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics, null, 2));
+  const { edges, labels } = result.receipt;
+  const { points } = edges.find(edge => edge.from === 'resume' && edge.to === 'commit');
+  const label = labels.find(item => item.label === 'replay evidence');
+  const [[start, y], [turn, turnY]] = points;
+  assert.equal(y, turnY);
+  assert.ok(Math.abs(turn - start) < label.width, 'the caption cannot fit on the first run');
+  const mask = workflowEdgeCaptionBox(label, [label.x, label.y], { craft: true });
+  assert.ok(y < mask.y || y > mask.y + mask.height,
+    'the caption must leave the exit and its first bend visible');
 });
 
 test('readable-v2 separates opposing routes that meet at a shared node', () => {
@@ -308,6 +326,37 @@ test('fixed-v1 stays outside the automatic workflow routing contract', () => {
   assert.deepEqual(result.receipt.viewBox, [720, 900]);
   assert.equal(result.receipt.edges.length, workflow.edges.length);
   assert.doesNotMatch(result.svg, /data-composition-routing="workflow-v2-auto"/);
+});
+
+test('a straight arrival leaves space for the return arrow on the same face', () => {
+  const workflow = {
+    schema_version: 2, diagram_type: 'workflow',
+    meta: { title: 'Job dispatch', output: 'dispatch.html' },
+    lanes: ['runtime', 'worker', 'review', 'recover'].map(id => ({ id, label: id })),
+    nodes: [
+      { id: 'queued', lane: 'runtime', col: 0 },
+      { id: 'inject', lane: 'runtime', col: 1 },
+      { id: 'exec', lane: 'worker', col: 1 },
+      { id: 'review', lane: 'review', col: 1 },
+      { id: 'replay', lane: 'recover', col: 0, sublabel: 'Deferred job submission' },
+    ].map(node => ({ ...node, type: 'backend', label: node.id })),
+    edges: [
+      { from: 'exec', to: 'review' },
+      { from: 'inject', to: 'exec' },
+      { from: 'replay', to: 'inject' },
+      { from: 'queued', to: 'inject', label: '认领' },
+    ],
+  };
+  const result = compileWorkflow({ workflow, qualityProfile: 'showcase' });
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+  const route = from => result.receipt.edges.find(edge => edge.from === from).points;
+  const direct = route('queued'), replay = route('replay');
+  assert.doesNotMatch(result.svg, /<text [^>]*textLength=[^>]*>Deferred job submission<\/text>/);
+  assert.equal(direct.length, 2);
+  assert.equal(direct[0][1], direct[1][1]);
+  assert.equal(replay.at(-1)[0], direct[1][0]);
+  assert.ok(replay.at(-1)[1] - direct[1][1] >= 7 * 1.4, 'both 7-stroke arrowheads must fit');
+  assert.ok(replay.length <= 4, 'a return in the column gap needs at most two turns');
 });
 
 test('readable-v2 keeps emphasis and wide-arrow fan-in marker bounds disjoint', () => {

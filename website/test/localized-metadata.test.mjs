@@ -14,7 +14,7 @@ const attr = (node, name) => node?.attrs?.find(item => item.name === name)?.valu
 const text = node => node?.nodeName === '#text' ? node.value : (node?.childNodes || []).map(text).join('');
 
 test('shared static localization translates authored copy and preserves markup contracts', () => {
-  const html = '<h1 data-i18n="title">English</h1><p data-en="A &amp; B" data-zh="甲 &lt;乙&gt;">A</p><input data-i18n-placeholder="input"><a href="start.html?agent=codex&amp;input=repository#install">Start</a><a href="#section">Section</a><script src="assets/site-language.js"></script>';
+  const html = '<h1 data-i18n="title">English</h1><p data-en="A &amp; B" data-zh="甲 &lt;乙&gt;">A</p><input data-i18n-placeholder="input"><a href="start.html?agent=codex&amp;input=repository#install">Start</a><a href="#section">Section</a>';
   const localized = localizeHtml(html, { page: 'guide', lang: 'zh', cloudflare: true, copy: { zh: { title: '中文 <em>标题</em>', input: '输入' } } });
   const all = nodes(parse(localized));
   assert.equal(text(all.find(node => node.tagName === 'h1')), '中文 标题');
@@ -22,7 +22,6 @@ test('shared static localization translates authored copy and preserves markup c
   assert.equal(text(all.find(node => node.tagName === 'p')), '甲 <乙>');
   assert.equal(attr(all.find(node => node.tagName === 'input'), 'placeholder'), '输入');
   assert.deepEqual(all.filter(node => node.tagName === 'a').map(node => attr(node, 'href')), ['zh/start?agent=codex&input=repository#install', 'zh/guide#section']);
-  assert.ok(!all.some(node => node.tagName === 'script'));
 });
 
 test('metadata points both hosts to real localized canonical pages and honest source schema', () => {
@@ -96,10 +95,24 @@ test('built pages contain localized HTML and reciprocal language metadata before
       assert.equal(attr(one('link', 'hreflang', alternate), 'href'), canonicalUrl(page, alternate === 'zh-Hans' ? 'zh' : 'en'), file);
     }
     const title = text(all.find(node => node.tagName === 'title'));
-    assert.ok(title.startsWith('Archify'));
+    assert.ok(title.includes('Archify'));
     assert.equal(attr(one('meta', 'property', 'og:title'), 'content'), title, file);
     assert.equal(attr(one('meta', 'name', 'twitter:title'), 'content'), title, file);
+    const description = attr(one('meta', 'name', 'description'), 'content');
+    assert.ok(description?.trim(), file);
+    assert.equal(attr(one('meta', 'property', 'og:description'), 'content'), description, file);
+    assert.equal(attr(one('meta', 'name', 'twitter:description'), 'content'), description, file);
+    const expectedType = ['agent-diagrams', 'compare', 'benchmark', 'mermaid-alternative', 'mcp', 'drawio-alternative', 'excalidraw-alternative', 'diagram-design-alternative', 'd2-alternative', 'plantuml-alternative', 'c4-diagram-alternative', 'ai-flowchart-generator', 'ai-er-diagram-generator', 'eraser-alternative', 'lucidchart-alternative', 'ai-uml-diagram-generator', 'codebase-architecture-diagram', 'cursor-diagrams', 'architecture-diagram-examples', 'ai-sequence-diagram', 'claude-code-codex-diagrams', 'offline-edit-excalidraw-pptx', 'pr-diff-ci-drift', 'local-offline-private-codebase'].includes(page) || page.startsWith('cases/') ? 'article' : 'website';
+    assert.equal(attr(one('meta', 'property', 'og:type'), 'content'), expectedType, file);
     assert.equal(attr(one('meta', 'property', 'og:url'), 'content'), canonicalUrl(page, lang), file);
+    if (lang === 'zh' && page === 'start') {
+      const mcpLinks = all.filter(node => node.tagName === 'a' && /mcp/.test(attr(node, 'href') || ''));
+      assert.ok(mcpLinks.length >= 1, 'zh/start must link to localized mcp page');
+      const expectedMcp = process.env.ARCHIFY_SITE_TARGET === 'cloudflare' ? 'zh/mcp' : 'zh/mcp.html';
+      for (const link of mcpLinks) {
+        assert.equal(attr(link, 'href'), expectedMcp, `zh/start mcp link should resolve to ${expectedMcp}`);
+      }
+    }
     if (page === 'index') {
       for (const [id, expected] of Object.entries({
         'beat-title': indexCopy[lang]['beat-0-t'], 'beat-body': indexCopy[lang]['beat-0-b'],

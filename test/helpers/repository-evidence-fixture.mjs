@@ -3,8 +3,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { createScratchDirectory } from './scratch-directory.mjs';
 
 export const skillRoot = fileURLToPath(new URL('../../archify/', import.meta.url));
 export const cli = path.join(skillRoot, 'bin', 'archify.mjs');
@@ -13,11 +13,8 @@ export function git(repo, ...args) {
   return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
 }
 
-export function fixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'archify-evidence-repo-'));
-  // Own teardown at creation, including initialization failures and callers
-  // that only need a short-lived in-process verification fixture.
-  after(() => fs.rmSync(root, { recursive: true, force: true }));
+export function fixture(example = 'web-app.architecture.json') {
+  const root = createScratchDirectory(path.join(os.tmpdir(), 'archify-evidence-repo-'));
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(path.join(root, 'src', 'router.js'), 'export function route(input) {\n  return input.kind;\n}\n');
   fs.writeFileSync(path.join(root, 'src', 'store.js'), 'export const store = new Map();\n');
@@ -29,7 +26,7 @@ export function fixture() {
   git(root, 'commit', '-m', 'fixture');
   const revision = git(root, 'rev-parse', 'HEAD');
 
-  const diagram = JSON.parse(fs.readFileSync(path.join(skillRoot, 'examples', 'web-app.architecture.json'), 'utf8'));
+  const diagram = JSON.parse(fs.readFileSync(path.join(skillRoot, 'examples', example), 'utf8'));
   diagram.meta.repository = {
     url: 'https://github.com/example/evidence-repo',
     revision,

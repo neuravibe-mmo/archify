@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { renderFixture } from './helpers/cli.mjs';
 import { findChrome } from '../archify/bin/visual-check.mjs';
 import { desktopBrowser, desktopPointerCheck } from './helpers/desktop-browser.mjs';
 
@@ -24,7 +24,7 @@ test('Focus preserves semantic selection, relationships, reachability and shared
   const files = {};
   for (const [mode, example] of Object.entries(cases)) {
     files[mode] = path.join(scratch, mode + '.html');
-    execFileSync(process.execPath, [path.join(skillRoot, `renderers/${mode}/render-${mode}.mjs`), path.join(skillRoot, 'examples', example), files[mode]]);
+    await renderFixture(mode, path.join(skillRoot, 'examples', example), files[mode]);
   }
   // The graph fixture deliberately exercises DOM fragment contracts outside IR validation.
   const graph = `<g data-edge-key="a" data-edge-id="edge-a" data-edge-from="users" data-edge-to="cdn"></g>
@@ -42,8 +42,9 @@ test('Focus preserves semantic selection, relationships, reachability and shared
   function variant(name, setup) {
     files[name] = path.join(scratch, name + '.html');
     const original = fs.readFileSync(files.architecture, 'utf8');
-    assert.ok(original.includes('    var Archify = {};'), 'Focus fixture anchor');
-    fs.writeFileSync(files[name], original.replace('    var Archify = {};', setup + '\n    var Archify = {};'));
+    const focusAnchor = /var Archify\s*=\s*\{\};/;
+    assert.match(original, focusAnchor, 'Focus fixture anchor');
+    fs.writeFileSync(files[name], original.replace(focusAnchor, (match) => setup + '\n' + match));
   }
   variant('graph', graphSetup);
   variant('no-geometry', graphSetup + `document.querySelector('[data-edge-key="f"] path').remove();`);
@@ -104,7 +105,7 @@ test('Focus preserves semantic selection, relationships, reachability and shared
   }
 
   await t.test('five modes expose the same Focus and flowTokens surfaces at cold start',async()=>{
-    const expected=['set','setMany','clear','copyLink','reach','clearReach','reachabilitySnapshot','inspectRelationship','inspectRelationshipById','reposition','relationship','reachability','active'].sort();
+    const expected=['set','setMany','clear','copyLink','explain','explaining','reach','clearReach','reachabilitySnapshot','inspectRelationship','inspectRelationshipById','reposition','relationship','reachability','active'].sort();
     for(const mode of Object.keys(cases)) {
       await load(mode);assert.deepEqual(await run('Object.keys(Archify.focus).sort()'),expected);assert.deepEqual(await run('Object.keys(Archify.flowTokens).sort()'),['create','kind','path']);
       const cold=await snapshot(mode+'-cold');assert.equal(cold.active,null);
@@ -119,18 +120,27 @@ test('Focus preserves semantic selection, relationships, reachability and shared
     const many=await run(`(()=>{const result=Archify.focus.setMany(['cdn','missing','users','cdn'],{toggle:false,hideChip:true,updateUrl:false});const copy=Archify.focus.active();copy.push('db');return {result,active:Archify.focus.active(),hidden:document.getElementById('focus-chip').hidden};})()`);
     assert.deepEqual(many,{result:true,active:['cdn','users'],hidden:true});const multi=await snapshot('multi-selection');assert.deepEqual(multi.edges.filter(e=>'data-focus-match' in e.attrs).map(e=>e.key),['a','a']);
     await run(`Archify.focus.setMany(['users','cdn'],{toggle:false,label:'Custom',urlKey:'view',urlValue:'custom'});`);assert.equal((await snapshot('custom-selection')).hash,'#view=custom');
-    await run(`Archify.semanticLens.select('backend')`);assert.equal(await run(`Archify.focus.setMany([])`),false);assert.equal(await run('Archify.semanticLens.active()'),null);
-    await run(`Archify.routeProbe.begin({source:'users'})`);assert.equal(await run(`Archify.focus.setMany(['missing'])`),false);assert.equal(await run('Archify.routeProbe.active()'),null);
-    await run(`Archify.routeProbe.begin({source:'users'});Archify.focus.set('api',{preserveRoute:true,updateUrl:false})`);assert.notEqual(await run('Archify.routeProbe.active()'),null);
-    await run(`Archify.routeProbe.clear();Archify.focus.set('api',{toggle:false});Archify.focus.clear({restoreFocus:true,updateUrl:false,preserveView:true})`);assert.equal(await run('document.activeElement.dataset.nodeId'),'api');assert.equal(await run('Archify.focus.active()'),null);
+    await run(`Archify.focus.set('api',{toggle:false});Archify.focus.clear({restoreFocus:true,updateUrl:false,preserveView:true})`);assert.equal(await run('document.activeElement.dataset.nodeId'),'api');assert.equal(await run('Archify.focus.active()'),null);
     await run('Archify.focus.clear();Archify.focus.clear()');assert.equal((await snapshot('repeated-clear')).hash,'');
+  });
+  await t.test('diagram nav keeps the selection while zooming',async()=>{
+    await load();await click(node('api'));assert.equal((await snapshot('nav-selected')).active,'api');
+    await click('[data-view="reset"]');assert.equal(await run(`document.querySelector('[data-view-percent]').textContent`),'100%');assert.equal(await run('Archify.focus.active()'),'api');
+    await click('[data-view="in"]');assert.equal(await run(`document.querySelector('[data-view-percent]').textContent`),'125%');assert.equal(await run('Archify.focus.active()'),'api');
+    await click('[data-view="out"]');assert.equal(await run(`document.querySelector('[data-view-percent]').textContent`),'100%');assert.equal(await run('Archify.focus.active()'),'api');
+    await click('.header-row');assert.equal(await run('Archify.focus.active()'),null);
+    await click(node('api'));assert.equal(await run('Archify.focus.active()'),'api');
   });
   await t.test('Passport rows preserve keyboard navigation, missing metadata and no-neighbor state',async()=>{
     await load();await select('cdn');await focus('#btn-focus-relations');await key('Enter','Enter',13);
     assert.equal(await run(`document.querySelectorAll('#relationship-lens-list [data-relationship-target]').length`),5);
-    await focus(relation('a'));await key('End','End',35);assert.equal(await run('document.activeElement.dataset.relationshipKey'),'i');await key('Home','Home',36);assert.equal(await run('document.activeElement.dataset.relationshipKey'),'b');
-    assert.deepEqual(await run(`(()=>{const before=document.activeElement.dataset.relationshipKey,event=new KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true,ctrlKey:true});document.activeElement.dispatchEvent(event);return {prevented:event.defaultPrevented,focus:document.activeElement.dataset.relationshipKey,before};})()`),{prevented:false,focus:'b',before:'b'});
-    await key('ArrowDown','ArrowDown',40);assert.equal(await run('document.activeElement.dataset.relationshipKey'),'d');await key('Enter','Enter',13);assert.equal(await run('Archify.focus.active()'),'api');assert.equal(await run('document.activeElement.dataset.nodeId'),'api');
+    assert.deepEqual(await run(`[...document.querySelectorAll('#relationship-lens-list [data-relationship-key]')].map(n=>n.dataset.relationshipKey)`),['a','i','b','d','e']);
+    assert.equal(await run(`document.getElementById('focus-chip').getAttribute('data-focus-tone')`),'backend');
+    assert.equal(await run(`document.getElementById('focus-id').hidden`),true);
+    await focus(relation('a'));await key('End','End',35);assert.equal(await run('document.activeElement.dataset.relationshipKey'),'e');await key('Home','Home',36);assert.equal(await run('document.activeElement.dataset.relationshipKey'),'a');
+    assert.deepEqual(await run(`(()=>{const before=document.activeElement.dataset.relationshipKey,event=new KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true,ctrlKey:true});document.activeElement.dispatchEvent(event);return {prevented:event.defaultPrevented,focus:document.activeElement.dataset.relationshipKey,before};})()`),{prevented:false,focus:'a',before:'a'});
+    await focus(relation('b'));await key('ArrowDown','ArrowDown',40);assert.equal(await run('document.activeElement.dataset.relationshipKey'),'d');await key('Enter','Enter',13);assert.equal(await run('Archify.focus.active()'),'api');assert.equal(await run('document.activeElement.dataset.nodeId'),'api');
+    await select('db');assert.equal(await run(`document.getElementById('focus-chip').getAttribute('data-focus-tone')`),'database');
     await select('isolated');const s=await snapshot('isolated-passport');assert.equal(s.rows.length,0);assert.deepEqual(await run(`({up:document.getElementById('btn-reach-upstream').disabled,down:document.getElementById('btn-reach-downstream').disabled,evidence:document.getElementById('focus-evidence').hidden,detail:document.getElementById('focus-detail').hidden})`),{up:true,down:true,evidence:true,detail:true});assert.equal(await run(`Archify.focus.reach('upstream')`),false);
   });
   await t.test('relationship focus and pointer intents yield to pins and direct keyboard exploration',async()=>{
@@ -149,8 +159,6 @@ test('Focus preserves semantic selection, relationships, reachability and shared
     // Synthetic pointerType/owner fixtures complement the real mouse path above.
     await run(`document.querySelector('[data-relationship-hit-key="b"]').dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'touch'}))`);
     await run('new Promise(resolve=>setTimeout(resolve,120))');assert.equal((await snapshot('touch-fixture')).svg['data-relationship-preview-active'],undefined);
-    await run(`Archify.semanticLens.select('backend');document.querySelector('[data-relationship-hit-key="b"]').dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse'}))`);
-    await run('new Promise(resolve=>setTimeout(resolve,120))');assert.equal((await snapshot('lens-blocked-fixture')).svg['data-relationship-preview-active'],undefined);
     await load();await click(node('users'));
     const p=await run(`(()=>{for(let y=30;y<innerHeight;y+=25)for(let x=10;x<innerWidth;x+=25){const e=document.elementFromPoint(x,y);if(e?.matches('.diagram-container > svg'))return {x,y};}throw new Error('No visible SVG background in fixture');})()`);
     await send('Input.dispatchMouseEvent',{type:'mousePressed',...p,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...p,button:'left',clickCount:1});await stable();assert.equal((await snapshot('background-click')).active,null);
@@ -186,8 +194,9 @@ test('Focus preserves semantic selection, relationships, reachability and shared
       await load();await select('cdn');await run(`Archify.focus.reach('downstream',{reveal:false})`);
       const r=await run(`(async()=>{let value;const exec=document.execCommand;Object.defineProperty(navigator,'clipboard',{configurable:true,value:${mode==='missing'?'undefined':`{writeText:text=>{value=text;return ${mode==='success'?'Promise.resolve()':'Promise.reject(new Error("denied"))'};}}`}});
         document.execCommand=()=>{value=document.querySelector('textarea[readonly]').value;${mode==='throw'?'throw new Error("copy denied");':`return ${mode==='false'?'false':'true'};`}};
-        try{const copied=await Archify.focus.copyLink();return {copied,hash:new URL(value).hash,query:new URL(value).search,label:document.getElementById('btn-focus-copy').textContent,remaining:document.querySelectorAll('textarea[readonly]').length};}finally{document.execCommand=exec;}})()`);
-      assert.equal(r.copied,!['false','throw'].includes(mode));assert.equal(r.hash,'#focus=cdn&reach=downstream');assert.match(r.query,/keep=yes/);assert.equal(r.remaining,0);assert.equal(r.label,r.copied?'Copied':'Copy failed');records.push({scenario:'copy-'+mode,...r});
+        const opener=document.getElementById('btn-focus-copy');opener.focus();
+        try{const copied=await Archify.focus.copyLink();return {focusRetained:document.activeElement===opener,copied,hash:new URL(value).hash,query:new URL(value).search,label:document.getElementById('btn-focus-copy').textContent,remaining:document.querySelectorAll('textarea[readonly]').length};}finally{document.execCommand=exec;}})()`);
+      assert.equal(r.focusRetained,true,'copy '+mode+' retains the keyboard opener');assert.equal(r.copied,!['false','throw'].includes(mode));assert.equal(r.hash,'#focus=cdn&reach=downstream');assert.match(r.query,/keep=yes/);assert.equal(r.remaining,0);assert.equal(r.label,r.copied?'Copied':'Copy failed');records.push({scenario:'copy-'+mode,...r});
       await run(`focusWait(()=>document.getElementById('btn-focus-copy').textContent===viewerText('viewer.passport.copy'))`);
     }
     await load();

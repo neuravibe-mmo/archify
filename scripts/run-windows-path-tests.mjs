@@ -17,9 +17,13 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const skillRoot = path.join(repoRoot, 'archify');
 const cli = path.join(skillRoot, 'bin', 'archify.mjs');
 const options = process.argv.slice(2);
+const profiles = ['--smoke', '--controlled', '--shard-1', '--shard-2'];
 for (const option of options) {
-  if (!['--smoke', '--list'].includes(option)) throw new Error(`Unknown Windows test option: ${option}`);
+  if (option !== '--list' && !profiles.includes(option)) throw new Error(`Unknown Windows test option: ${option}`);
 }
+const selected = options.filter(option => profiles.includes(option));
+if (selected.length > 1) throw new Error('Select one Windows test profile');
+const profile = selected[0];
 
 function commandFailure(label, result) {
   return [
@@ -539,7 +543,6 @@ const fullSuites = [
   'test/release-package-gates.test.mjs',
   'test/skill-metadata.test.mjs',
   'test/skill-installation.test.mjs',
-  'test/copy-site-assets.test.mjs',
   'test/path-boundary-contract.test.mjs',
   'test/temp-cleanup.test.mjs',
   'test/path-semantics.test.mjs',
@@ -552,8 +555,10 @@ const fullSuites = [
   'test/sidecar-path-length.test.mjs',
   'test/open-artifact.test.mjs',
   'test/repository-evidence.test.mjs',
+  'test/repository-evidence-replacement.test.mjs',
   'test/renderer-atomic-write.test.mjs',
   'test/atomic-output-recovery.test.mjs',
+  'test/package-archive.test.mjs',
 ];
 
 const portabilitySuites = [
@@ -602,24 +607,63 @@ const portabilityPattern = [
   'doctor identifies an incomplete installation',
 ].join('|');
 
-// Both lanes exercise controlled NTFS/UNC/8.3 paths below. Only the canonical
-// lane repeats the detailed fault matrices; the other runs public CLI contracts.
-const groups = options.includes('--smoke') ? [
-  ['--test', '--test-concurrency=1', 'test/core-smoke.test.mjs'],
-] : [
-  ['--test', '--test-concurrency=1', ...fullSuites],
-  [
-    '--test',
-    '--test-concurrency=1',
-    `--test-name-pattern=${portabilityPattern}`,
-    ...portabilitySuites,
-  ],
+// Duration-balanced split across two Node 22 runners: keep the two heaviest
+// contract suites (skill-installation, package-archive) on separate shards.
+const fullSuitesFirst = [
+  'test/skill-installation.test.mjs',
+  'test/release-package-gates.test.mjs',
+  'test/path-boundary-contract.test.mjs',
+  'test/path-semantics.test.mjs',
+  'test/native-output-path.test.mjs',
+  'test/output-path.test.mjs',
+  'test/delivery-sidecar-path.test.mjs',
+  'test/open-artifact.test.mjs',
+  'test/repository-evidence-replacement.test.mjs',
+  'test/atomic-output-recovery.test.mjs',
+];
+const fullSuitesSecond = [
+  'test/package-archive.test.mjs',
+  'test/skill-metadata.test.mjs',
+  'test/temp-cleanup.test.mjs',
+  'test/portable-path.test.mjs',
+  'test/meta-output-contract.test.mjs',
+  'test/cli-output-types.test.mjs',
+  'test/sidecar-path-length.test.mjs',
+  'test/repository-evidence.test.mjs',
+  'test/renderer-atomic-write.test.mjs',
+];
+const portabilityFirst = [
+  'test/preview.test.mjs',
+  'test/checkout-line-endings.test.mjs',
+  'test/readme-showcase.test.mjs',
+  'test/update-notifier.test.mjs',
+];
+const portabilitySecond = [
+  'test/cli.test.mjs',
+  'test/visual-check.test.mjs',
+  'test/clean-skill-staging.test.mjs',
+  'test/workflow-migration.test.mjs',
 ];
 
+// File suites own their fixtures. Browser/watcher cases still execute serially.
+const contractTests = files => ['--test', '--test-concurrency=2', ...files];
+const portabilityTests = files => ['--test', '--test-concurrency=1', `--test-name-pattern=${portabilityPattern}`, ...files];
+const smokeTests = ['--test', '--test-concurrency=1', 'test/core-smoke.test.mjs'];
+const groups = {
+  '--smoke': [smokeTests],
+  '--controlled': [],
+  '--shard-1': [contractTests(fullSuitesFirst), portabilityTests(portabilityFirst)],
+  '--shard-2': [contractTests(fullSuitesSecond), portabilityTests(portabilitySecond)],
+}[profile] ?? [contractTests(fullSuites), portabilityTests(portabilitySuites)];
+const controlledPaths = !profile || profile === '--controlled' || profile === '--smoke';
+
 if (options.includes('--list')) {
-  console.log(JSON.stringify({ controlledPaths: true, groups }));
+  console.log(JSON.stringify({ controlledPaths, groups }));
 } else {
-  await runControlledWindowsPathE2E();
+  if (profile === '--controlled') {
+    assert.equal(process.env.ARCHIFY_REQUIRE_WINDOWS_REAL_PATHS, '1', 'The controlled profile requires native Windows path fixtures');
+  }
+  if (controlledPaths) await runControlledWindowsPathE2E();
 
   for (const args of groups) {
     const result = spawnSync(process.execPath, args, {

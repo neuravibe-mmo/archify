@@ -1,5 +1,5 @@
 import packageJson from '../../../archify/package.json';
-import manifest from '../../../docs/gallery/manifest.json';
+import manifest from '../../.public/gallery/manifest.json';
 import { publicGuideData, SCENARIO_RECIPES, startPromptsFor } from '../../../archify/recipes/scenarios.mjs';
 import { CASES } from './gallery-presentation.mjs';
 
@@ -14,6 +14,7 @@ export const cards = CASES.map(item => {
 const startRecipeIds = {
   architecture: 'system-overview', workflow: 'agent-tool-call', sequence: 'api-request',
   dataflow: 'event-stream', lifecycle: 'object-lifecycle', erd: 'database-schema',
+  class: 'payment-modules', tree: 'platform-hierarchy', timeline: 'incident-timeline', waterfall: 'checkout-timings',
 };
 export const starts = Object.fromEntries(Object.entries(startRecipeIds).map(([type, id]) => {
   const recipe = SCENARIO_RECIPES.find(candidate => candidate.id === id);
